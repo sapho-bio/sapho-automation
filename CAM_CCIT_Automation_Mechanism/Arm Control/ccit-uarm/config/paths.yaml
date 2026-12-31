@@ -1,0 +1,25 @@
+# Named paths of saved positions (config/positions.yaml), saved from scripts/joint_ui.py.
+# Each step: the position's name and the leg's time in seconds. Steps refer to positions by name,
+# so updating a saved position changes every path that uses it.
+right_to_left:
+- position: test_right_extended
+  seconds: 15.0
+- position: test_right_retracted
+  seconds: 5.0
+- position: test_centered
+  seconds: 5.0
+- position: test_left_retracted
+  seconds: 5.0
+- position: test_left_extended
+  seconds: 5.0
+left_to_right:
+- position: test_left_extended
+  seconds: 15.0
+- position: test_left_retracted
+  seconds: 5.0
+- position: test_centered
+  seconds: 5.0
+- position: test_right_retracted
+  seconds: 5.0
+- position: test_right_extended
+  seconds: 5.0

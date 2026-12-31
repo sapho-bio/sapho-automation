@@ -1,0 +1,19 @@
+# Learned from use by the lid steps (vision/lid_learning.py). Delete to start over.
+gain: 1.2485
+gain_n: 10
+lids:
+  grey: 58
+priors:
+  CH1:
+  - -1.33
+  - 2.72
+  - 11
+  P1:
+  - 16.18
+  - 0.02
+  - 20
+  P2:
+  - 8.34
+  - -6.48
+  - 7
+updated: 2026-12-17 09:07

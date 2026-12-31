@@ -1,0 +1,42 @@
+# Custom targets taught in the UI (vision/custom_targets.py): the table point under the camera,
+# the height it was taught at, and its picture in targets/.
+DO2:
+  xy:
+  - 209.871
+  - -107.144
+  z: 100.01
+  template: DO2.png
+  taught: 2026-12-14 12:18
+  px_per_mm: 1.6203
+DO1:
+  xy:
+  - 244.626
+  - -96.941
+  z: 99.99
+  template: DO1.png
+  taught: 2026-12-14 12:18
+  px_per_mm: 1.6205
+CH1:
+  xy:
+  - 296.804
+  - 3.715
+  z: 100.03
+  template: CH1.png
+  taught: 2026-12-14 12:18
+  px_per_mm: 1.62
+P1:
+  xy:
+  - 226.963
+  - 94.043
+  z: 110.3
+  template: P1.png
+  taught: 2026-12-15 16:14
+  px_per_mm: 1.4992
+P2:
+  xy:
+  - 194.059
+  - 107.544
+  z: 90.24
+  template: P2.png
+  taught: 2026-12-15 16:15
+  px_per_mm: 1.7547

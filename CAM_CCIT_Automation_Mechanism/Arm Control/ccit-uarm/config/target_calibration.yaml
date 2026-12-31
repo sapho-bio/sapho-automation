@@ -1,0 +1,186 @@
+# Last calibration run (Jobs tab): each sheet target's table position as the camera measured it.
+date: '2026-12-14 08:38:48'
+seconds: 114
+camera_offset:
+- 0.0
+- 0.0
+camera_offset_calibrated: false
+targets:
+  A1:
+    reachable: false
+    reason: 'no target where the sheet map puts A1: if the sheet has moved, press
+      Forget sheet position and Find again (it maps the sheet afresh)'
+  A2:
+    reachable: true
+    table_xy:
+    - 153.5
+    - -35.19
+    camera_error_mm: 0.01
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 75.0
+  A3:
+    reachable: true
+    table_xy:
+    - 154.86
+    - 3.23
+    camera_error_mm: 0.023
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 70.0
+  A4:
+    reachable: true
+    table_xy:
+    - 157.34
+    - 42.53
+    camera_error_mm: 0.008
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 85.0
+  A5:
+    reachable: false
+    reason: 'no target where the sheet map puts A5: if the sheet has moved, press
+      Forget sheet position and Find again (it maps the sheet afresh)'
+  B1:
+    reachable: true
+    table_xy:
+    - 200.47
+    - -79.2
+    camera_error_mm: 0.071
+    converged: true
+    cup_z_range:
+    - 30.0
+    - 140.0
+  B2:
+    reachable: true
+    table_xy:
+    - 200.17
+    - -38.22
+    camera_error_mm: 0.07
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 140.0
+  B3:
+    reachable: true
+    table_xy:
+    - 201.65
+    - 2.42
+    camera_error_mm: 0.031
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 140.0
+  B4:
+    reachable: true
+    table_xy:
+    - 205.12
+    - 43.35
+    camera_error_mm: 0.029
+    converged: true
+    cup_z_range:
+    - 25.0
+    - 140.0
+  B5:
+    reachable: true
+    table_xy:
+    - 211.62
+    - 85.98
+    camera_error_mm: 0.056
+    converged: true
+    cup_z_range:
+    - 35.0
+    - 140.0
+  C1:
+    reachable: true
+    table_xy:
+    - 245.41
+    - -81.72
+    camera_error_mm: 0.281
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 140.0
+  C2:
+    reachable: true
+    table_xy:
+    - 238.6
+    - -39.23
+    camera_error_mm: 0.061
+    converged: true
+    cup_z_range:
+    - 30.0
+    - 140.0
+  C3:
+    reachable: true
+    table_xy:
+    - 239.81
+    - 0.78
+    camera_error_mm: 0.02
+    converged: true
+    cup_z_range:
+    - 30.0
+    - 140.0
+  C4:
+    reachable: true
+    table_xy:
+    - 243.08
+    - 41.43
+    camera_error_mm: 0.138
+    converged: true
+    cup_z_range:
+    - 30.0
+    - 140.0
+  C5:
+    reachable: true
+    table_xy:
+    - 247.63
+    - 82.94
+    camera_error_mm: 0.037
+    converged: true
+    cup_z_range:
+    - 20.0
+    - 140.0
+  D1:
+    reachable: false
+    reason: 'D1: the camera can''t get over that point: it is out of the arm''s reach
+      at every height from 40 to 140 mm ((278.6, -95.4, 171.0): upper arm angle -4.8
+      deg outside [0.0, 90.0])'
+  D2:
+    reachable: true
+    table_xy:
+    - 288.01
+    - -42.18
+    camera_error_mm: 0.078
+    converged: true
+    cup_z_range:
+    - 45.0
+    - 90.0
+  D3:
+    reachable: true
+    table_xy:
+    - 289.35
+    - -0.27
+    camera_error_mm: 0.129
+    converged: true
+    cup_z_range:
+    - 40.0
+    - 90.0
+  D4:
+    reachable: true
+    table_xy:
+    - 302.76
+    - 43.16
+    camera_error_mm: 0.084
+    converged: true
+    cup_z_range:
+    - 75.0
+    - 80.0
+  D5:
+    reachable: false
+    reason: 'D5: the camera can''t get over that point: it is out of the arm''s reach
+      at every height from 40 to 140 mm ((286.7, 94.6, 172.2): upper arm angle -6.9
+      deg outside [0.0, 90.0])'

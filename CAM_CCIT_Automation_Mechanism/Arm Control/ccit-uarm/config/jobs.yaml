@@ -1,0 +1,291 @@
+# Named jobs: steps the arm runs in order (src/ccit_uarm/jobs.py), saved from the web UI.
+B5-C3-A1 vial sim:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: target
+    label: B5
+    z: 120.0
+  - op: pick
+    depth: 80.0
+  - op: z
+    z: 120.0
+  - op: target
+    label: C3
+    z: 110.0
+  - op: place
+    depth: 80.0
+  - op: position
+    name: test_centered
+  - op: wait
+    seconds: 5.0
+  - op: target
+    label: C3
+    z: 110.0
+  - op: pick
+    depth: 80.0
+  - op: z
+    z: 110.0
+  - op: target
+    label: A1
+    z: 120.0
+  - op: place
+    depth: 80.0
+  - op: position
+    name: test_stowed
+motion_display:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: position
+    name: test_right_extended
+  - op: z
+    z: 100.0
+  - op: target
+    label: C3
+    z: 60.0
+  - op: wait
+    seconds: 3.0
+  - op: target
+    label: A5
+    z: null
+  - op: wait
+    seconds: 3.0
+  - op: target
+    label: A1
+    z: null
+  - op: wait
+    seconds: 3.0
+  - op: position
+    name: test_left_extended
+  - op: position
+    name: test_centered
+Pickup 1 Only:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+    speed: max
+  - op: wait
+    seconds: 5.0
+  - op: position
+    name: test_pickup1
+    speed: max
+  - op: pick
+    depth: 80.0
+    speed: max
+  - op: position
+    name: test_pickup1
+    speed: max
+  - op: position
+    name: test_chamber
+    speed: max
+  - op: wait
+    seconds: 5.0
+  - op: place
+    depth: 80.0
+    speed: max
+  - op: position
+    name: test_chamber
+    speed: max
+  - op: position
+    name: test_stowed
+    speed: max
+  - op: gate
+    message: Vial 1 Delivered
+  - op: position
+    name: test_pickup2
+    speed: max
+Repeatability Test:
+  together: true
+  steps:
+  - op: repeat
+    times: 5
+  - op: position
+    name: test_centered
+  - op: z
+    z: 120.0
+  - op: camera
+    label: RP1
+    z: null
+  - op: pick
+    depth: 120.0
+  - op: z
+    z: 120.0
+  - op: camera
+    label: RD1
+    z: null
+  - op: place
+    depth: 120.0
+  - op: z
+    z: 120.0
+  - op: position
+    name: test_stowed_center
+  - op: end
+  - op: home
+Repeatability Test_2 Vial:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: P1
+    color: grey
+    grip_z: 58.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered_low
+  - op: place_at
+    at: CH1
+    z: 58.0
+    travel_z: 80.0
+Grab One Vial by Color:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: camera
+    label: B3
+    z: 80.0
+  - op: vial
+    near: B3
+    color: grey
+    grip_z: 25.0
+    grab: true
+  - op: z
+    z: 140.0
+Repeatability Test_1 Vial_P to C:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: P1
+    color: grey
+    grip_z: 58.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered_low
+  - op: place_at
+    at: CH1
+    z: 58.0
+    travel_z: 80.0
+Repeatability Test_1 Vial_P to C to D:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: claw
+    closed: false
+  - op: lidat
+    at: P1
+    color: grey
+    grip_z: 56.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered_low
+  - op: place_at
+    at: CH1
+    z: 56.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: CH1
+    color: grey
+    grip_z: 56.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered
+  - op: place_at
+    at: DO1
+    z: 56.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+Repeatability Test_2 Vial_P to C to D:
+  together: true
+  steps:
+  - op: position
+    name: test_centered
+  - op: claw
+    closed: false
+  - op: lidat
+    at: P1
+    color: grey
+    grip_z: 54.0
+    grab: true
+    wrist: -60.0
+  - op: position
+    name: test_centered_low
+  - op: place_at
+    at: CH1
+    z: 54.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: CH1
+    color: grey
+    grip_z: 54.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered
+  - op: place_at
+    at: DO1
+    z: 54.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: P2
+    color: grey
+    grip_z: 54.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered
+  - op: place_at
+    at: CH1
+    z: 54.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+  - op: lidat
+    at: CH1
+    color: grey
+    grip_z: 54.0
+    grab: true
+    wrist: null
+  - op: position
+    name: test_centered
+  - op: place_at
+    at: DO2
+    z: 54.0
+    travel_z: 80.0
+  - op: position
+    name: test_centered
+MK-500 Position Test:
+  together: true
+  steps:
+  - op: position
+    name: pickup_high
+  - op: position
+    name: chamber_high
+  - op: position
+    name: chamber_low
+  - op: wait
+    seconds: 3.0
+  - op: position
+    name: chamber_high
+  - op: position
+    name: pickup_high
+  - op: position
+    name: test_stowed_center

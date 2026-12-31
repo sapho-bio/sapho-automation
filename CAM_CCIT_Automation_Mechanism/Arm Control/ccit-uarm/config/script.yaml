@@ -1,0 +1,220 @@
+# Script for the linked software (made in the Script tab). Every step is described at the top of
+# src/ccit_uarm/script/engine.py.
+name: CCIT swaps (example)
+targets:
+  stations_list:
+  - P1
+  - P2
+  pickup_slots:
+  - P1
+  - P2
+  dropoff_slots:
+  - DO1
+  - DO2
+vars:
+  stations:
+    Rack 1: grey
+    Rack 2: empty
+  swaps: 0
+routines:
+  swap:
+    params:
+    - from
+    - to
+    - color
+    steps:
+    - if: stations[to] != 'empty'
+      then:
+      - fail: '{to} isn''t empty (it holds a {stations[to]} vial)'
+    - home
+    - lidat:
+        at: '{from}'
+        color: '{color}'
+        grip_z: 30
+        grab: true
+        wrist: 45
+      retry: 1
+      on_error:
+      - sweep:
+          path: bench
+          color: '{color}'
+          grip_z: 30
+          grab: true
+    - place_at:
+        at: '{to}'
+        z: 38
+        travel_z: 120
+    - set:
+        stations.{to}: '{color}'
+        stations.{from}: empty
+        swaps: '{swaps + 1}'
+    - emit: swapped
+      data:
+        from: '{from}'
+        to: '{to}'
+        color: '{color}'
+        swaps: '{swaps}'
+  survey:
+    steps:
+    - position:
+        name: test_centered
+    - for_each: stations_list
+      as: t
+      steps:
+      - check: '{t}'
+        color: grey
+        grip_z: 54
+        save_as: stations.{t}
+  pickup_repeat:
+    steps:
+    - position:
+        name: test_centered
+    - for_each: stations_list
+      as: t
+      steps:
+      - if: '{t}!= ''empty'''
+        then:
+        - lidat:
+            at: '{t}'
+            color: grey
+            grip_z: 54
+            grab: true
+  test_vials:
+    params:
+    - pick_height
+    - vials
+    steps:
+    - if: vials > len(pickup_slots)
+      then:
+      - fail: '{vials} vials, but pickup_slots has only {len(pickup_slots)} slots: add them under Target lists'
+    - set:
+        vials_done: 0
+    - for_each: pickup_slots
+      as: slot
+      steps:
+      - if: vials_done < vials
+        then:
+        - lidat:
+            at: '{slot}'
+            color: grey
+            grip_z: '{pick_height}'
+            grab: true
+            wrist: -60
+        - lift
+        - wrist:
+            angle: 0
+        - place_at:
+            at: CH1
+            z: '{pick_height}'
+            travel_z: 120
+        - position:
+            name: test_centered
+        - set:
+            vials_done: '{vials_done + 1}'
+            stations.{slot}: empty
+            stations.CH1: grey
+        - emit: vial_in_chamber
+          data:
+            from: '{slot}'
+            vial: '{vials_done}'
+            of: '{vials}'
+        - if: vials_done < vials
+          then:
+          - gate:
+              message: vial {vials_done} of {vials} in the chamber; Space for the next
+  # One vial off the bench, the way every pick is done: the claw turned to -60 deg over its lid, straight up as
+  # high as it reaches, the claw back to 0. Used by test_vials_cycle.
+  grab_vial:
+    params:
+    - at
+    - height
+    steps:
+    - lidat:
+        at: '{at}'
+        color: grey
+        grip_z: '{height}'
+        grab: true
+        wrist: -60
+    - lift
+    - wrist:
+        angle: 0
+  # test_vials, the whole round: each vial from its pickup slot (pickup_slots) into CH1, test_centered,
+  # vial_in_chamber to the software, then Space when its test is done: out of CH1 and into a drop-off slot
+  # (dropoff_slots), the other way round from the pickups (P1's vial into the last DO used, the last P's into
+  # DO1), vial_removed to the software, and on to the next. Run it from the Run card: pick_height = the grip Z
+  # for these vials (also where they're set down), vials = how many of the first pickup slots are filled.
+  test_vials_cycle:
+    params:
+    - pick_height
+    - vials
+    steps:
+    - if: vials > len(pickup_slots) or vials > len(dropoff_slots)
+      then:
+      - fail: '{vials} vials, but there are {len(pickup_slots)} pickup and {len(dropoff_slots)} drop-off slots: add
+          them under Target lists'
+    - set:
+        vials_done: 0
+    - for_each: pickup_slots
+      as: slot
+      steps:
+      - if: vials_done < vials
+        then:
+        - set:
+            drop: '{dropoff_slots[vials - 1 - vials_done]}'
+        - call: grab_vial
+          with:
+            at: '{slot}'
+            height: '{pick_height}'
+        - place_at:
+            at: CH1
+            z: '{pick_height}'
+            travel_z: 120
+        - position:
+            name: test_centered
+        - set:
+            stations.{slot}: empty
+            stations.CH1: grey
+        - emit: vial_in_chamber
+          data:
+            from: '{slot}'
+            vial: '{vials_done + 1}'
+            of: '{vials}'
+        - gate:
+            message: vial {vials_done + 1} of {vials} in the chamber; Space when its test is done
+        - call: grab_vial
+          with:
+            at: CH1
+            height: '{pick_height}'
+        - place_at:
+            at: '{drop}'
+            z: '{pick_height}'
+            travel_z: 120
+        - set:
+            vials_done: '{vials_done + 1}'
+            stations.CH1: empty
+            stations.{drop}: grey
+        - emit: vial_removed
+          data:
+            from: '{slot}'
+            to: '{drop}'
+            vial: '{vials_done}'
+            of: '{vials}'
+    - position:
+        name: test_centered
+'on':
+  test_done:
+  - if: stations[event.station] == 'empty'
+    then:
+    - log: test_done for {event.station}, but nothing is there
+    else:
+    - call: swap
+      with:
+        from: '{event.station}'
+        to: Rack 2
+        color: '{stations[event.station]}'
+on_error:
+- claw:
+    closed: false
+- emit: failed
+  data:
+    error: '{error}'

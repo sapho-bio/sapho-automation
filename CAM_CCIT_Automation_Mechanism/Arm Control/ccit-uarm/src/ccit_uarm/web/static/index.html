@@ -1,0 +1,2655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uArm Control</title>
+<link rel="icon" href="img/icon_green.svg">
+<style>
+@font-face { font-family: "Aspekta"; src: url(fonts/Aspekta-300.woff2) format("woff2"); font-weight: 300; }
+@font-face { font-family: "Aspekta"; src: url(fonts/Aspekta-400.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Aspekta"; src: url(fonts/Aspekta-500.woff2) format("woff2"); font-weight: 500; }
+@font-face { font-family: "Aspekta"; src: url(fonts/Aspekta-700.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: "Roboto Mono"; src: url(fonts/roboto-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Roboto Mono"; src: url(fonts/roboto-mono-latin-500-normal.woff2) format("woff2"); font-weight: 500; }
+
+:root {
+  /* SaphoBio brand palette (Brand Guidelines, Colors) */
+  --white: #F9FBFB; --light-blue: #E5F1F7; --sage: #B8CACE; --green: #D2FFC8; --teal: #12262A;
+  --card: #FFFFFF; --ink: #12262A; --muted: #5E7378; --line: #E1ECF1;
+  --bad: #B3261E; --bad-bg: #FBECEA; --ok: #1D6B3A; --ok-bg: #E9FBE4;
+  --radius: 16px;
+  --sans: "Aspekta", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Roboto Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* classes like .chip set display, which would override the attribute */
+html, body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--sans); font-weight: 400;
+  -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- header ---------- */
+header { background: var(--teal); color: var(--white); position: relative; overflow: hidden; }
+header::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(900px 300px at 85% -40%, rgba(210,255,200,.13), transparent 60%),
+              radial-gradient(700px 260px at 10% 140%, rgba(184,202,206,.12), transparent 60%); }
+.bar { max-width: 1440px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; gap: 24px;
+  position: relative; z-index: 1; }
+.bar img.logo { height: 26px; display: block; }
+.bar .title { font-weight: 300; font-size: 18px; letter-spacing: .01em; color: var(--sage);
+  padding-left: 24px; border-left: 1px solid rgba(184,202,206,.3); }
+.bar .spacer { flex: 1; }
+.chip { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+  border: 1px solid rgba(184,202,206,.28); color: var(--light-blue); white-space: nowrap; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+.chip.on .dot { background: var(--green); box-shadow: 0 0 0 3px rgba(210,255,200,.18); }
+.chip.warn .dot { background: #FFC670; }
+.chip.off .dot { background: #FF8A80; }
+.hero { max-width: 1440px; margin: 0 auto; padding: 10px 32px 22px; position: relative; z-index: 1; }
+.hero h1 { font-weight: 400; font-size: 64px; line-height: 1.08; margin: 0; letter-spacing: -.01em; }
+.hero h1 b { font-weight: 300; color: var(--green); }
+.hero p { margin: 10px 0 0; color: var(--sage); font-size: 15px; max-width: 760px; }
+
+/* ---------- layout ---------- */
+main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.col { display: grid; gap: 24px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 26px; }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.label .n { color: var(--ink); }
+h2 { font-weight: 400; font-size: 22px; margin: -6px 0 6px; letter-spacing: -.005em; }
+.sub { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; line-height: 1.45; }
+.mono { font-family: var(--mono); }
+
+/* ---------- buttons & inputs ---------- */
+.btn { border: 1px solid var(--teal); background: transparent; color: var(--teal); border-radius: 999px;
+  padding: 10px 18px; font-weight: 500; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, opacity .15s;
+  white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--light-blue); }
+.btn.primary { background: var(--teal); color: var(--green); }
+.btn.primary:hover:not(:disabled) { background: #1d3a40; }
+.btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.ghost { border-color: transparent; }
+.btn.ghost:hover:not(:disabled) { background: var(--light-blue); }
+.btn.danger { border-color: transparent; color: var(--bad); }
+.btn.danger:hover:not(:disabled) { background: var(--bad-bg); }
+.btn.light { border-color: rgba(210,255,200,.55); color: var(--green); }
+.btn.light:hover:not(:disabled) { background: rgba(210,255,200,.1); }
+.btn:disabled { opacity: .38; cursor: not-allowed; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+input.field, select.field { background: var(--light-blue); border: 1px solid transparent; border-radius: 10px;
+  padding: 9px 12px; outline: none; transition: border-color .15s, background .15s; min-width: 0; }
+input.field:focus, select.field:focus { border-color: var(--teal); background: #fff; }
+input.num { font-family: var(--mono); width: 92px; text-align: right; }
+input.field.bad { border-color: var(--bad); background: var(--bad-bg); }
+.toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-size: 14px; }
+.toggle input { display: none; }
+.toggle .sw { width: 38px; height: 22px; border-radius: 999px; background: var(--sage); position: relative; transition: background .15s; }
+.toggle .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; transition: transform .15s; }
+.toggle input:checked + .sw { background: var(--teal); }
+.toggle input:checked + .sw::after { transform: translateX(16px); background: var(--green); }
+
+/* ---------- tabs ---------- */
+.tabs { max-width: 1440px; margin: 0 auto; padding: 0 32px; display: flex; gap: 6px; position: relative; z-index: 1; }
+.tab { font-size: 15px; color: var(--sage); background: transparent; border: 1px solid rgba(184,202,206,.3);
+  border-bottom: none; padding: 11px 22px; border-radius: 14px 14px 0 0; cursor: pointer; }
+.tab:hover { color: var(--white); }
+.tab.on { background: var(--white); color: var(--teal); border-color: var(--white); }
+
+/* ---------- custom targets ---------- */
+.cam.clickable { cursor: crosshair; }
+.thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; display: block; background: var(--light-blue); }
+.steps-list { margin: 0 0 16px; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.jogpad { display: grid; grid-template-columns: auto auto auto; gap: 8px 14px; align-items: center; justify-content: start; margin: 4px 0 6px; }
+.jogpad .axis { font-size: 14px; }
+
+/* ---------- waiting for a go ---------- */
+.gobar { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center;
+  gap: 18px; background: var(--teal); color: var(--white); border-radius: 16px; padding: 14px 16px 14px 22px;
+  box-shadow: 0 18px 40px rgba(18,38,42,.35); max-width: calc(100vw - 40px); }
+.gobar .k { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--green); }
+.gobar .m { font-size: 17px; }
+.gobar .btn.go { background: var(--green); color: var(--teal); border-color: var(--green); font-size: 16px; padding: 12px 22px; }
+.gobar kbd { font-family: var(--mono); font-size: 12px; border: 1px solid rgba(18,38,42,.35); border-radius: 6px; padding: 1px 7px; margin-left: 8px; }
+@keyframes gopulse { 0%, 100% { box-shadow: 0 18px 40px rgba(18,38,42,.35), 0 0 0 0 rgba(210,255,200,.6); }
+  50% { box-shadow: 0 18px 40px rgba(18,38,42,.35), 0 0 0 10px rgba(210,255,200,0); } }
+.gobar { animation: gopulse 1.6s infinite; }
+
+/* ---------- suction ---------- */
+.chip.lt { color: var(--ink); border-color: var(--line); background: var(--white); }
+.chip.lt.on .dot { background: #3FA34D; box-shadow: 0 0 0 3px rgba(63,163,77,.18); }
+.chip.lt.warn .dot { background: #E0A030; }
+.suc .row + .row { margin-top: 14px; }
+
+/* ---------- XYZ ---------- */
+.xyz { display: grid; grid-template-columns: 150px 120px 1fr; gap: 8px 18px; align-items: center; }
+.xyz.jogging { grid-template-columns: 150px 120px 1fr 84px; }
+.xyz .h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.xyz .axis { font-size: 15px; } .xyz .axis small { display: block; color: var(--muted); font-size: 12px; }
+.xyz .cur { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.xyz input.field { width: 100%; text-align: right; }
+svg.fig { width: 100%; height: auto; display: block; }
+svg.fig text { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+svg.fig text.t { font-family: var(--sans); font-size: 13px; fill: var(--ink); }
+svg.fig text.ax { font-family: var(--sans); font-size: 16px; font-weight: 500; fill: var(--teal); }
+svg.fig text.tg { fill: var(--ok); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--teal); vertical-align: middle; margin-right: 6px; }
+.legend i.tg { border-top: 3px dashed var(--ok); }
+.legend i.ok { width: 16px; height: 10px; border: 1px solid #7CC46A; background: #D2FFC8; } .legend i.cam { width: 10px; height: 8px; border: 2px solid var(--teal); background: var(--green); }
+
+/* ---------- joints ---------- */
+.joints { display: grid; grid-template-columns: 150px minmax(120px, 1fr) 96px 80px 84px; gap: 6px 18px; align-items: center; }
+.jog { display: flex; gap: 6px; }
+.jog .btn { width: 38px; height: 34px; padding: 0; font-size: 18px; line-height: 1; touch-action: none; user-select: none; }
+.jogstep { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.jogstep .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.jogstep .seg button { border: none; background: transparent; padding: 6px 12px; font-family: var(--mono); font-size: 12.5px; color: var(--ink); cursor: pointer; }
+.jogstep .seg button.on { background: var(--teal); color: var(--white); }
+.joints .h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  padding-bottom: 6px; }
+.joints .h.r { text-align: right; }
+.jname { font-size: 15px; } .jname small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.track { position: relative; height: 30px; }
+.track .rail { position: absolute; left: 0; right: 0; top: 13px; height: 4px; border-radius: 4px; background: var(--light-blue); }
+.track .allowed { position: absolute; top: 10px; height: 10px; border-radius: 6px; background: var(--green);
+  border: 1px solid #9fe08f; transition: left .2s, width .2s; }
+.track .tick { position: absolute; top: 6px; width: 2px; height: 18px; border-radius: 2px; transform: translateX(-1px); }
+.track .tick.target { background: var(--teal); width: 3px; }
+.track .tick.meas { background: var(--sage); height: 12px; top: 9px; }
+.track .rng { position: absolute; top: 21px; font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.track .rng.r { right: 0; } .track.none .rail { background: var(--bad-bg); }
+.meas-val { font-family: var(--mono); font-size: 14px; color: var(--muted); text-align: right; }
+.preview { margin: 20px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--light-blue); font-size: 13.5px;
+  display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.preview.ok { background: var(--ok-bg); color: var(--ok); } .preview.bad { background: var(--bad-bg); color: var(--bad); }
+.preview .k { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding-top: 2px; white-space: nowrap; }
+.timebar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+.hint { font-size: 13px; color: var(--muted); } .hint.ok { color: var(--ok); } .hint.bad { color: var(--bad); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* ---------- lists & tables ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  font-weight: 400; text-align: left; padding: 0 10px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+td.num, th.num { text-align: right; font-family: var(--mono); }
+td.acts { text-align: right; white-space: nowrap; }
+tr.sel td { background: #F3F8FA; }
+tr.badrow td { background: var(--bad-bg); }
+tr.editrow td { background: var(--light-blue); box-shadow: inset 0 1px 0 var(--teal), inset 0 -1px 0 var(--teal); }
+tr.badrow td.err { color: var(--bad); font-size: 12.5px; padding-top: 0; }
+.empty { color: var(--muted); font-size: 13.5px; padding: 18px 10px; text-align: center; border: 1px dashed var(--line);
+  border-radius: 12px; }
+.pill { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px;
+  border-radius: 999px; background: var(--light-blue); color: var(--ink); white-space: nowrap; }
+.pill.tog { background: var(--green); }
+.pill.miss { background: var(--bad-bg); color: var(--bad); }
+td input.num { width: 72px; padding: 6px 8px; }
+.scroll { max-height: 300px; overflow: auto; }
+.total { font-size: 13px; color: var(--muted); margin-top: 12px; } .total.bad { color: var(--bad); }
+.divider { height: 1px; background: var(--line); margin: 22px 0; }
+
+/* ---------- camera ---------- */
+.cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--teal); }
+.cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+/* The crosshair is drawn in image pixels, at the exact middle of the picture: the point the finder centres on. */
+.cam svg.xh { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cam svg.xh line { vector-effect: non-scaling-stroke; }
+.cam svg.xh .halo { stroke: rgba(18,38,42,.75); stroke-width: 3; }
+.cam svg.xh .hair { stroke: #D2FFC8; stroke-width: 1; }
+.cam .box { position: absolute; left: 25%; top: 25%; width: 50%; height: 50%; border: 1px dashed rgba(210,255,200,.7);
+  outline: 1px solid rgba(18,38,42,.25);
+  border-radius: 6px; pointer-events: none; }
+.cam .badge { position: absolute; left: 12px; top: 12px; }
+.cam .badge .chip { background: rgba(18,38,42,.7); backdrop-filter: blur(4px); }
+.cam svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cam svg.ov .ring { fill: none; stroke: #D2FFC8; stroke-width: 1.4; }
+.cam svg.ov .ring.pred { stroke-dasharray: 3 3; stroke-opacity: .7; }
+.cam svg.ov .tgt { fill: none; stroke: #D2FFC8; stroke-width: 2.6; }
+.cam svg.ov text { font-family: var(--mono); font-size: 10px; fill: #12262A; font-weight: 500; }
+.cam svg.ov rect.tag { fill: #D2FFC8; }
+.cam svg.ov rect.tag.tgt-tag { fill: #12262A; } .cam svg.ov text.tgt-text { fill: #D2FFC8; }
+.findbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 16px;
+  border-top: 1px solid var(--line); }
+.findbar.teach { margin-top: 10px; padding-top: 10px; border-top-style: dashed; }
+.findbar .sheetinfo { font-family: var(--mono); font-size: 12px; color: #4F6468; }
+.findbar input.field { width: 84px; text-transform: uppercase; font-family: var(--mono); text-align: center; }
+.cam .msg { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center;
+  justify-content: center; text-align: center; color: var(--sage); padding: 24px; font-size: 14px; }
+.cam .msg img { position: static; width: 38px; height: auto; opacity: .9; }
+
+/* ---------- status, banners, modal ---------- */
+.status { position: sticky; bottom: 0; z-index: 5; background: rgba(249,251,251,.92); backdrop-filter: blur(8px);
+  border-top: 1px solid var(--line); }
+.status .in { max-width: 1440px; margin: 0 auto; padding: 12px 32px; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.status .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sage); flex: none; }
+.status.ok .dot { background: #4CC36B; } .status.error .dot { background: var(--bad); } .status.error .msg { color: var(--bad); }
+.status.busy .dot { background: var(--teal); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.status .k { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.banner { max-width: 1440px; margin: 20px auto 0; padding: 0 32px; }
+.banner .b { background: var(--bad-bg); color: var(--bad); border-radius: 12px; padding: 14px 18px; display: flex;
+  gap: 16px; align-items: center; justify-content: space-between; font-size: 14px; }
+.overlay { position: fixed; inset: 0; background: rgba(18,38,42,.55); display: none; align-items: center; justify-content: center;
+  z-index: 20; padding: 24px; }
+.overlay.show { display: flex; }
+.modal { background: var(--card); border-radius: 20px; width: min(760px, 100%); max-height: 88vh; overflow: auto; padding: 28px 32px; }
+.modal h3 { font-weight: 400; font-size: 24px; margin: 0 0 6px; }
+.modal .why { display: inline-block; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); margin-left: 6px; }
+.gone { text-align: center; color: var(--white); }
+.gone h3 { font-weight: 300; font-size: 30px; margin: 18px 0 8px; } .gone p { color: var(--sage); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <img class="logo" src="img/primary_logo_white.svg" alt="SaphoBio">
+    <div class="spacer"></div>
+    <span class="chip" id="chipConn"><span class="dot"></span><span id="connText">Connecting</span></span>
+    <span class="chip" id="chipPower"><span class="dot"></span><span id="powerText">12 V</span></span>
+    <button class="btn small light" id="btnTool" title="The end effector fitted: click to change">Tool –</button>
+    <button class="btn small light" id="btnSpeed" title="Speed setting: click to change">Speed –</button>
+    <button class="btn small light" id="btnLimits">Limits</button>
+    <button class="btn small light" id="btnSettings">Settings</button>
+    <button class="btn small light" id="btnQuit" title="Park the arm, disconnect and stop the controller">Disconnect</button>
+  </div>
+  <div class="hero">
+    <h1>uArm Control</h1>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="joint">Joint control</button>
+    <button class="tab" data-tab="xyz">XYZ control</button>
+    <button class="tab" data-tab="jobs">Jobs</button>
+    <button class="tab" data-tab="targets">Targets</button>
+    <button class="tab" data-tab="script">Script</button>
+  </nav>
+</header>
+
+<div class="banner" id="banner" hidden><div class="b"><span id="bannerText"></span>
+  <button class="btn small" id="btnRetry">Retry connection</button></div></div>
+
+<main class="page" id="page-joint">
+  <div class="col">
+    <!-- ================= JOINT CONTROL ================= -->
+    <section class="card">
+      <div class="label"><span class="n">01</span> Joint control</div>
+      <h2>Send the arm to a pose</h2>
+      <p class="sub">Each bar shows the full firmware range; the green band is what this joint may do with the
+        other joints at their targets. Dark mark: target. Grey mark: where the arm is.</p>
+      <div class="joints" id="joints">
+        <div class="h">Joint</div><div class="h">Allowed now</div><div class="h r">Target °</div><div class="h r">Measured °</div><div class="h">Jog</div>
+      </div>
+      <div class="jogstep"><span>Jog step</span><span class="seg" id="jogStepJ"><button data-v="0.5">0.5°</button><button data-v="1" class="on">1°</button><button data-v="5">5°</button><button data-v="10">10°</button></span>
+        <span class="hint">Click − / + to nudge a joint from where it is; hold to keep going.</span></div>
+      <div class="preview" id="preview"><span class="k">Preview</span><span id="previewText">Waiting for the arm...</span></div>
+      <div class="timebar">
+        <label class="row" style="gap:10px"><span>Move time</span>
+          <input class="field num" id="duration" value="" placeholder="auto" inputmode="decimal" title="Filled in with the shortest time the move allows; type your own to change it"><span class="hint">s</span></label>
+        <span class="hint" id="timeHint"></span>
+        <span class="spacer" style="flex:1"></span>
+        <label class="toggle"><input type="checkbox" id="together" checked><span class="sw"></span>Move joints together</label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnMove">Move</button>
+        <button class="btn" id="btnRead">Read current</button>
+        <button class="btn" id="btnHome">Home</button>
+        <button class="btn" id="btnPark">Park</button>
+        <button class="btn ghost" id="btnEnc" title="Compare the joint encoders with where the arm was sent, and make the arm go by the encoders (after a bad disconnect, a knock or lost steps)">Check encoders</button>
+      </div>
+    </section>
+
+    <!-- ================= SUCTION CUP (shown on both tabs: moved between the slots) ================= -->
+    <div id="sucSlotJoint"><section class="card suc" id="sucCard">
+      <div class="label" id="eeLabel">Suction cup</div>
+      <h2>Grip and release</h2>
+      <div id="clawBox" hidden>
+      <p class="sub">The claw opens and closes on command; it can't feel contact, so Grip and Release go straight
+        down to the Z you give, slowly, close or open there, and come back up to where they started. Turn the claw's
+        fingers with the wrist (Joint control).</p>
+      <div class="row">
+        <span class="chip lt" id="clawChip"><span class="dot"></span><span id="clawText">Claw –</span></span>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnClawOpen">Open</button>
+        <button class="btn primary" id="btnClawClose">Close</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnGrip" title="Open, go straight down to Z, close, back up">Grip here</button>
+        <button class="btn" id="btnRelease" title="Go straight down to Z, open, back up">Release here</button>
+        <span class="hint">at Z</span>
+        <input class="field num" id="clawZ" value="20" inputmode="decimal" style="width:70px"><span class="hint">mm</span>
+        <button class="btn" id="btnClawStop" disabled>Stop</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnClawTurn" title="Turn the wrist; the rest of the arm moves so the claw's centre stays where it is">Turn the claw to</button>
+        <input class="field num" id="clawTurnA" value="45" inputmode="decimal" style="width:60px"><span class="hint">° keeping its centre in place</span>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnGripCal" title="Measure how far the claw's centre is off the wrist's turning axis">Measure grip centre</button>
+        <button class="btn primary" id="btnGripMark" hidden>Mark</button>
+        <button class="btn ghost" id="btnGripCancel" hidden>Cancel</button>
+        <span class="hint" id="gripHint"></span>
+      </div>
+      <div class="row" title="The claw's centre relative to the wrist's turning axis, with the wrist at 0°. Measure grip centre fills these in; adjust and Set to trim it.">
+        <span class="hint">centre</span>
+        <input class="field num" id="gripOut" inputmode="decimal" style="width:64px" title="mm out along the arm (+) or back toward the base (−)"><span class="hint">mm out</span>
+        <input class="field num" id="gripSide" inputmode="decimal" style="width:64px" title="mm to the side: + is counter-clockwise seen from above (to the left looking out along the arm)"><span class="hint">mm side</span>
+        <select class="field" id="gripSign" style="width:150px" title="Which way a positive wrist angle turns the claw, seen from above">
+          <option value="1">+ turns anticlockwise</option><option value="-1">+ turns clockwise</option></select>
+        <button class="btn" id="btnGripSet">Set</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="btnClawTable" title="Jog the claw down until its fingertips just touch the table, then press this">Fingertips are touching the table</button>
+        <span class="hint" id="clawTableHint">measures how far below the cup's tip they are</span>
+      </div>
+      </div>
+      <div id="sucBox">
+      <p class="sub">The pump holds a part on the cup by vacuum; Release vents it and the part drops off. Pick and
+        Place lower the cup straight down until its tip switch feels contact, grab or let go there, and come back
+        up to where they started. Touch only measures the height.</p>
+      <div class="row">
+        <span class="chip lt" id="pumpChip"><span class="dot"></span><span id="pumpText">Pump –</span></span>
+        <span class="chip lt" id="tipChip"><span class="dot"></span><span id="tipText">Tip switch –</span></span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnPumpOn">Pump on</button>
+        <button class="btn" id="btnPumpOff">Release</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnPick" title="Pump on, lower until contact, wait for the vacuum, lift back">Pick here</button>
+        <button class="btn" id="btnPlace" title="Lower until contact, pump off, lift back">Place here</button>
+        <button class="btn ghost" id="btnTouch" title="Lower until contact and report the height; nothing else">Touch</button>
+        <span class="hint">lower at most</span>
+        <input class="field num" id="sucDepth" value="60" inputmode="decimal" style="width:70px"><span class="hint">mm</span>
+        <button class="btn" id="btnSucStop" disabled>Stop</button>
+      </div>
+      </div>
+    </section></div>
+
+    <!-- ================= SAVED POSITIONS ================= -->
+    <section class="card">
+      <div class="label"><span class="n">02</span> Saved positions</div>
+      <h2>Named poses</h2>
+      <p class="sub">Save where the arm is now. Go to moves there in the shortest allowed time, with the same checks as Move.</p>
+      <div class="row" style="margin-bottom:16px">
+        <input class="field" id="posName" placeholder="Name, e.g. Rack slot 1" style="flex:1">
+        <button class="btn primary" id="btnSavePos">Save current position</button>
+      </div>
+      <div class="scroll"><table id="posTable"></table></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <!-- ================= CAMERA (shown on both tabs: moved between the slots) ================= -->
+    <div id="slotJoint"><section class="card" id="camCard">
+      <div class="label"><span class="n">03</span> Wrist camera</div>
+      <h2>What the end effector sees</h2>
+      <p class="sub" id="camSub">The OpenMV camera on the wrist, live. It turns with the base, so the picture rotates as the arm swings.</p>
+      <div class="cam" id="cam">
+        <img id="camImg" alt="" hidden>
+        <svg class="ov" id="camOverlay" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="box" id="camBox"></div>
+        <svg class="xh" id="camXh" viewBox="0 0 320 240" preserveAspectRatio="xMidYMid meet">
+          <line class="halo" x1="160" y1="106" x2="160" y2="134"/><line class="halo" x1="146" y1="120" x2="174" y2="120"/>
+          <line class="hair" x1="160" y1="106" x2="160" y2="134"/><line class="hair" x1="146" y1="120" x2="174" y2="120"/>
+        </svg>
+        <div class="badge"><span class="chip on" id="camChip" hidden><span class="dot"></span><span id="camChipText">Live</span></span></div>
+        <div class="msg" id="camMsg"><img src="img/icon_lime.svg" alt=""><span id="camMsgText">Looking for the camera...</span>
+          <button class="btn small light" id="btnCamRetry" hidden>Reconnect camera</button></div>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <label class="toggle"><input type="checkbox" id="camGuides" checked><span class="sw"></span>Centre guides</label>
+        <span style="flex:1"></span>
+        <a class="btn" id="btnSnap" download>Save snapshot</a>
+        <button class="btn ghost" id="btnCamReconnect">Reconnect</button>
+      </div>
+      <div class="findbar">
+        <span>Target</span>
+        <input class="field" id="findLabel" maxlength="2" placeholder="C3" title="A target on the calibration sheet, A1 to D5">
+        <button class="btn primary" id="btnFind">Find and centre</button>
+        <button class="btn" id="btnFindStop" disabled>Stop</button>
+        <span class="hint" id="findHint">Calibration sheet targets A1–D5. The first Find maps the whole sheet (about a minute); start with the camera over it.</span>
+      </div>
+      <div class="findbar teach">
+        <span>Suction cup instead</span>
+        <button class="btn" id="btnCup" title="Centre the camera on the target, then move the suction cup over it">Cup over target</button>
+        <span class="hint">at Z</span>
+        <input class="field num" id="cupZ" value="60" inputmode="decimal" style="width:64px" title="Height of the cup tip, mm (the nearest reachable height if not this)"><span class="hint">mm</span>
+        <span class="hint">the camera finds the target, then the cup moves over it</span>
+      </div>
+      <div class="findbar teach">
+        <button class="btn" id="btnConfirm" disabled title="The camera is over the target it was asked for: remember where the sheet is">Right target</button>
+        <span>Wrong one? It's over</span>
+        <input class="field" id="teachLabel" maxlength="2" placeholder="B3" title="The target the camera is really over">
+        <button class="btn" id="btnTeach" disabled>Correct</button>
+        <span style="flex:1"></span>
+        <span class="sheetinfo" id="sheetInfo">Sheet: not mapped yet</span>
+        <button class="btn ghost" id="btnForget" title="The sheet has moved: the next Find maps it again">Forget sheet position</button>
+      </div>
+      <div class="findbar teach">
+        <span>Cup offset</span>
+        <span class="sheetinfo" id="offInfo">–</span>
+        <span style="flex:1"></span>
+        <button class="btn" id="btnCupCal" disabled title="First Find and centre a target; then put the cup tip exactly on its cross (XYZ tab, just above the paper); then press this">Save: the cup tip is on the target</button>
+        <span class="hint" style="flex-basis:100%">To check or calibrate where the cup sits relative to the camera: Find and centre a target, put the cup tip
+          exactly on its cross (XYZ tab, a millimetre or two above the paper), then press Save.</span>
+      </div>
+    </section></div>
+
+    <!-- ================= PATH ================= -->
+    <section class="card">
+      <div class="label"><span class="n">04</span> Path</div>
+      <h2>Chain positions into a timed path</h2>
+      <p class="sub">Legs run in order from wherever the arm is, each in its own time. The whole path is checked
+        before anything moves; the arm rests briefly at each position.</p>
+      <div class="row" style="margin-bottom:16px">
+        <select class="field" id="addPos" style="flex:1"></select>
+        <input class="field num" id="addTime" value="" placeholder="fastest" inputmode="decimal" title="Leg time, seconds; leave empty to go as fast as allowed"><span class="hint">s</span>
+        <button class="btn" id="btnAdd">Add leg</button>
+      </div>
+      <div class="scroll"><table id="pathTable"></table></div>
+      <div class="total" id="pathTotal"></div>
+      <div class="actions" style="margin-top:16px">
+        <button class="btn primary" id="btnRun">Run path</button>
+        <button class="btn" id="btnStop" disabled>Stop after this leg</button>
+        <span style="flex:1"></span>
+        <button class="btn ghost" id="btnClear">Clear</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="label">Saved paths</div>
+      <div class="row" style="margin-bottom:16px">
+        <input class="field" id="pathName" placeholder="Path name, e.g. Morning swap" style="flex:1">
+        <button class="btn" id="btnSavePath">Save path</button>
+      </div>
+      <div class="scroll"><table id="pathsTable"></table></div>
+    </section>
+  </div>
+</main>
+
+<main class="page" id="page-xyz" hidden>
+  <div class="col">
+    <!-- ================= XYZ CONTROL ================= -->
+    <section class="card">
+      <div class="label"><span class="n">01</span> XYZ control</div>
+      <h2>Send the cup to a point</h2>
+      <p class="sub">The tool's tip (the suction cup's, or between the claw's fingertips), in mm. Origin: the centre of the arm's base, at table level. Z points up;
+        X points out along the arm, and the camera, when the base is at 0°; Y is 90° to the left of X. The cup moves
+        in a straight line when the limits allow it, else one joint at a time; the wrist stays as it is.</p>
+      <div class="xyz jogging">
+        <div class="h">Axis</div><div class="h" style="text-align:right">Target mm</div><div class="h">Now mm</div><div class="h">Jog</div>
+        <div class="axis">X <small>out along base 0°</small></div><input class="field num" id="x_X" inputmode="decimal"><div class="cur" id="c_X">–</div>
+        <div class="jog"><button class="btn" data-jog="xyz" data-axis="0" data-dir="-1">−</button><button class="btn" data-jog="xyz" data-axis="0" data-dir="1">+</button></div>
+        <div class="axis">Y <small>left of X</small></div><input class="field num" id="x_Y" inputmode="decimal"><div class="cur" id="c_Y">–</div>
+        <div class="jog"><button class="btn" data-jog="xyz" data-axis="1" data-dir="-1">−</button><button class="btn" data-jog="xyz" data-axis="1" data-dir="1">+</button></div>
+        <div class="axis">Z <small>up from the table</small></div><input class="field num" id="x_Z" inputmode="decimal"><div class="cur" id="c_Z">–</div>
+        <div class="jog"><button class="btn" data-jog="xyz" data-axis="2" data-dir="-1">−</button><button class="btn" data-jog="xyz" data-axis="2" data-dir="1">+</button></div>
+      </div>
+      <div class="jogstep"><span>Jog step</span><span class="seg" id="jogStepX"><button data-v="0.5">0.5</button><button data-v="1">1</button><button data-v="5" class="on">5</button><button data-v="10">10</button><button data-v="25">25</button></span><span class="hint">mm · the cup moves straight along the axis; hold to keep going</span></div>
+      <div class="preview" id="xyzPreview"><span class="k">Preview</span><span id="xyzPreviewText">Waiting for the arm...</span></div>
+      <div class="timebar">
+        <label class="row" style="gap:10px"><span>Move time</span>
+          <input class="field num" id="xyzDuration" value="" placeholder="auto" inputmode="decimal" title="Filled in with the shortest time the move allows; type your own to change it"><span class="hint">s</span></label>
+        <span class="hint" id="xyzTimeHint"></span>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnXyzMove">Move</button>
+        <button class="btn" id="btnXyzRead">Read current</button>
+        <button class="btn" id="btnXyzHome">Home</button>
+        <button class="btn" id="btnXyzPark">Park</button>
+      </div>
+    </section>
+
+    <div id="sucSlotXyz"></div>
+
+    <!-- ================= COORDINATE SYSTEM ================= -->
+    <section class="card">
+      <div class="label"><span class="n">02</span> Coordinate system</div>
+      <h2>Where X, Y and Z point</h2>
+      <p class="sub">Drawn live from the arm's joints. Left: looking down on the arm. Right: the arm's own vertical
+        plane, which turns with the base. Green: every position the cup tip may go, inside all of the arm's limits
+        (measured joint limits included). The top view shows the slice at the target's height (dotted line).</p>
+      <svg class="fig" id="xyzFig" viewBox="0 0 760 340"></svg>
+      <div class="legend"><span><i class="ok"></i>Where the cup may go</span><span><i></i>Arm now</span><span><i class="tg"></i>Target</span><span><i class="cam"></i>Camera</span></div>
+    </section>
+  </div>
+  <div class="col" id="slotXyz"></div>
+</main>
+
+<main class="page" id="page-targets" hidden>
+  <div class="col">
+    <!-- ================= TEACH A TARGET ================= -->
+    <section class="card">
+      <div class="label"><span class="n">01</span> Custom targets</div>
+      <h2>Teach a target</h2>
+      <p class="sub">Mark a spot with Sharpie on blue painter's tape (a cross or a circled dot centres best) and write its
+        label next to it. The arm remembers where it is and what it looks like, and later finds it with the camera, so it
+        lands exactly on it even if the tape has moved a little.</p>
+      <ol class="steps-list">
+        <li>Move the camera over the mark: <b>click the mark in the camera picture</b> (the arm centres on the point you
+          click; click again to refine), or jog below.</li>
+        <li>Get the crosshair exactly on the mark's centre. Keep the camera at the height you'll want to find it from
+          (the picture is matched at that height).</li>
+        <li>Type its label and press <b>Teach</b>. Teaching an existing name replaces it.</li>
+      </ol>
+      <div class="jogpad">
+        <span class="axis">X</span><span class="jog"><button class="btn" data-jog="xyz" data-axis="0" data-dir="-1" data-seg="jogStepT">−</button><button class="btn" data-jog="xyz" data-axis="0" data-dir="1" data-seg="jogStepT">+</button></span><span class="hint">out along the arm</span>
+        <span class="axis">Y</span><span class="jog"><button class="btn" data-jog="xyz" data-axis="1" data-dir="-1" data-seg="jogStepT">−</button><button class="btn" data-jog="xyz" data-axis="1" data-dir="1" data-seg="jogStepT">+</button></span><span class="hint">to the left</span>
+        <span class="axis">Z</span><span class="jog"><button class="btn" data-jog="xyz" data-axis="2" data-dir="-1" data-seg="jogStepT">−</button><button class="btn" data-jog="xyz" data-axis="2" data-dir="1" data-seg="jogStepT">+</button></span><span class="hint">up</span>
+      </div>
+      <div class="jogstep" style="margin-top:4px"><span>Jog step</span><span class="seg" id="jogStepT"><button data-v="0.5">0.5</button><button data-v="1" class="on">1</button><button data-v="5">5</button><button data-v="10">10</button></span><span class="hint">mm</span></div>
+      <div class="row" style="margin-top:18px">
+        <input class="field" id="ctName" maxlength="32" placeholder="Label, e.g. S1 or Rack in" style="flex:1">
+        <button class="btn primary" id="btnCtTeach">Teach</button>
+      </div>
+    </section>
+
+    <!-- ================= TAUGHT TARGETS ================= -->
+    <section class="card">
+      <div class="label"><span class="n">02</span> Taught targets</div>
+      <h2>Go to a target</h2>
+      <p class="sub"><b>Camera</b> centres the camera on it; <b>Cup</b> then puts the suction cup over it at the height below.
+        Jobs can use these names in <i>Cup over target</i> steps.</p>
+      <div class="row" style="margin-bottom:14px"><span class="hint">Cup height Z</span>
+        <input class="field num" id="ctZ" value="60" inputmode="decimal" style="width:80px"><span class="hint">mm (the nearest reachable height if not this)</span></div>
+      <div class="scroll" style="max-height:520px"><table id="ctTable"></table></div>
+      <div class="row" style="margin-top:16px">
+        <span class="hint" title="Move along a saved path (Joint control: Paths), looking, until the camera sees the target; then centre on it">Not where it should be? Sweep path</span>
+        <select class="field" id="ctSwPath" style="width:150px"></select>
+        <span class="hint">for</span>
+        <input class="field" id="ctSwLabel" list="jTargets" placeholder="S1 or C3" style="width:120px">
+        <button class="btn" id="btnCtSweep">Sweep</button>
+      </div>
+    </section>
+
+    <!-- ================= LID COLOURS ================= -->
+    <section class="card">
+      <div class="label"><span class="n">03</span> Vial lids</div>
+      <h2>Teach lid colours</h2>
+      <p class="sub">Teaches the camera what each lid colour looks like under your lights, for the Jobs tab's
+        <i>Nearest vial by lid colour</i> step. Until a colour is taught, a rough first guess is used.</p>
+      <ol class="steps-list">
+        <li>Put the camera over some vials at about the height a job looks from, and set their lid-top height.</li>
+        <li>Pick the colour, press <b>Click a lid</b>, then click the middle of a lid of that colour in the camera
+          picture. Do it for a few lids (and under different light) to cover the range.</li>
+        <li><b>Test</b> circles every lid of that colour it now finds: click any it misses, the same way.</li>
+      </ol>
+      <div class="row">
+        <select class="field" id="lidColor" style="width:110px">
+          <option value="red">Red</option><option value="yellow">Yellow</option><option value="blue">Blue</option>
+          <option value="white">White</option><option value="grey">Grey</option></select>
+        <span class="hint">lid top at</span><input class="field num" id="lidZ" value="42" inputmode="decimal" style="width:64px" title="Height of the lids' tops above the table, mm: sets the size a lid should look"><span class="hint">mm</span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnLidClick">Click a lid</button>
+        <button class="btn" id="btnLidTest">Test</button>
+        <span class="hint" id="lidArmed" hidden>Now click the middle of a <b id="lidArmedColor"></b> lid in the camera picture (Esc cancels)</span>
+      </div>
+      <table id="lidTable" style="margin-top:10px"></table>
+      <div class="row" style="margin-top:12px" title="Every lid the arm centres on teaches it a little: the lid's colour against what's around it, how far moves really go in the picture, and where each target's vial usually stands">
+        <span class="hint" id="lidLearn">Learning from use: nothing yet</span>
+        <button class="btn small ghost" id="btnLidLearnReset">Reset learning</button>
+      </div>
+    </section>
+  </div>
+  <div class="col" id="slotTargets"></div>
+</main>
+
+<main class="page" id="page-script" hidden>
+  <div class="col">
+    <!-- ================= SCRIPT STRUCTURE ================= -->
+    <section class="card">
+      <div class="label"><span class="n">01</span> Script</div>
+      <h2>What the arm does on its own</h2>
+      <p class="sub">Routines the linked software can run by name, what to do when it reports an event, and what
+        to do when something fails. Pick one to edit its steps below.</p>
+      <div class="row"><span class="hint" style="width:70px">Name</span><input class="field" id="scName" style="flex:1"></div>
+      <table id="scParts" style="margin-top:12px"></table>
+      <div class="row" style="margin-top:12px">
+        <input class="field" id="scNewName" placeholder="name" style="width:160px">
+        <button class="btn" id="btnScNewRoutine">Add routine</button>
+        <button class="btn" id="btnScNewEvent">Add event</button>
+      </div>
+      <div class="label" style="margin-top:18px">Target lists</div>
+      <p class="hint" style="margin:4px 0 8px">Named lists of targets to go through one by one: a <b>For each</b> step over the
+        list, with a <b>Check a target for a vial</b> (or any step) inside using its name, e.g. {t}.</p>
+      <table id="scLists"></table>
+      <div class="row" style="margin-top:8px">
+        <input class="field" id="scNewList" placeholder="list name, e.g. racks" style="width:180px">
+        <button class="btn" id="btnScNewList">Add list</button>
+      </div>
+      <datalist id="scTargetNames"></datalist>
+      <details style="margin-top:14px"><summary class="hint">Variables (starting values: what's on each station, counters ...)</summary>
+        <textarea class="field mono" id="scVars" rows="6" style="width:100%; margin-top:8px" spellcheck="false"
+          placeholder="stations:&#10;  Rack 1: grey&#10;  Rack 2: empty&#10;swaps: 0"></textarea>
+        <div class="hint" id="scVarsHint">YAML, as in the file. The script's current values are under Run.</div>
+      </details>
+    </section>
+
+    <!-- ================= STEPS ================= -->
+    <section class="card">
+      <div class="label"><span class="n">02</span> Steps</div>
+      <h2 id="scStepsTitle">Steps</h2>
+      <div class="row" id="scParamsRow"><span class="hint">inputs</span>
+        <input class="field" id="scParams" placeholder="from, to, color" style="flex:1" title="The names the linked software fills in when it runs this routine; use them in steps as {from}"></div>
+      <div class="scroll" style="max-height:560px; margin-top:10px"><table id="scTree"></table></div>
+      <div class="adder" id="scAdder" style="margin-top:14px; border-top:1px solid var(--line); padding-top:14px">
+        <div class="hint" id="scWhere">Adding at the end</div>
+        <div class="row" style="margin-top:8px">
+          <select class="field" id="scKind" style="width:280px"></select>
+        </div>
+        <div id="scFields" class="xyz" style="grid-template-columns: 210px 1fr; margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <span class="hint">if it fails: retry</span><input class="field num" id="scRetry" value="0" style="width:56px">
+          <label class="hint"><input type="checkbox" id="scOnErr"> then run other steps</label>
+        </div>
+        <div class="hint" style="margin-top:6px">Any value can use {expressions}: {from}, {stations[to]}, {swaps + 1}, {event.station}, {last.position}.</div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="btnScAdd">Add step</button>
+          <button class="btn ghost" id="btnScCancel" hidden>Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="col">
+    <!-- ================= SAVE ================= -->
+    <section class="card">
+      <div class="label"><span class="n">03</span> File</div>
+      <h2>Check and save</h2>
+      <p class="sub" id="scFileHint">config/script.yaml</p>
+      <div id="scProblems" class="hint"></div>
+      <div class="actions">
+        <button class="btn primary" id="btnScSave">Save</button>
+        <button class="btn" id="btnScRevert">Revert</button>
+        <label class="toggle"><input type="checkbox" id="scTextMode"><span class="sw"></span>Edit as text</label>
+      </div>
+      <div id="scTextBox" hidden style="margin-top:12px">
+        <textarea class="field mono" id="scText" rows="26" style="width:100%" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btnScTextCheck">Check text</button>
+          <button class="btn primary" id="btnScTextSave">Save text</button>
+          <span class="hint">Saving from here keeps your comments; the step editor rewrites the file tidily.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RUN ================= -->
+    <section class="card">
+      <div class="label"><span class="n">04</span> Run</div>
+      <h2>Try it as the linked software would</h2>
+      <p class="sub">The same messages the linked software sends (POST /api/link). Autonomy is off at every launch;
+        nothing queued runs until it's on. Runs the saved script.</p>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="scEnable"><span class="sw"></span>Autonomy on</label>
+        <button class="btn ghost" id="btnScStop">Stop and clear the queue</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="hint" style="width:60px">routine</span><select class="field" id="scRunName" style="width:160px"></select>
+        <span id="scRunParams" class="row" style="gap:6px"></span>
+        <button class="btn" id="btnScRun">Run</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" style="width:60px">event</span><select class="field" id="scEvName" style="width:160px"></select>
+        <input class="field" id="scEvData" placeholder="station: Rack 1" style="width:200px" title="name: value, separated by commas">
+        <button class="btn" id="btnScEvent">Send</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" style="width:60px">signal</span><input class="field" id="scSigName" placeholder="vial_loaded" style="width:160px">
+        <button class="btn" id="btnScSignal">Send</button>
+      </div>
+      <div class="total" id="scStatus" style="margin-top:14px"></div>
+      <details style="margin-top:10px"><summary class="hint">Current values (kept between runs)</summary>
+        <pre class="mono" id="scVarsNow" style="font-size:12.5px; white-space:pre-wrap; margin:8px 0"></pre>
+        <button class="btn small ghost" id="btnScVarsReset">Reset to the script's starting values</button>
+      </details>
+      <div class="label" style="margin-top:16px">Events sent and log</div>
+      <div class="scroll" style="max-height:300px"><table id="scLog"></table></div>
+    </section>
+  </div>
+</main>
+
+<main class="page" id="page-jobs" hidden>
+  <div class="col">
+    <!-- ================= JOB BUILDER ================= -->
+    <section class="card">
+      <div class="label"><span class="n">01</span> Job</div>
+      <h2>Build a job</h2>
+      <p class="sub">Steps run in order, every move as fast as the arm allows; only Pick and Place feel their way down
+        slowly. Sheet targets use the positions the calibration measured, with the cup (not the camera) over them.
+        Each step is checked against the arm's limits from where the previous one ends.</p>
+      <div class="row" id="jobAdder">
+        <select class="field" id="jobOp" style="width:210px">
+          <option value="target">Tool over target</option>
+          <option value="camera">Camera over target</option>
+          <option value="camera_xy">Camera over X, Y</option>
+          <option value="pick" data-tool="suction">Pick up (cup)</option>
+          <option value="place" data-tool="suction">Place down (cup)</option>
+          <option value="grip" data-tool="gripper">Claw pick (grip at Z)</option>
+          <option value="lidat">Look for lid colour at a target (vial on it)</option>
+          <option value="lidatw">Look for lid colour at a target, claw turned (crowded vials)</option>
+          <option value="place_at" data-tool="gripper">Place vial at a target (no camera)</option>
+          <option value="vial">Nearest vial by lid colour (claw)</option>
+          <option value="sweep">Sweep a path for a target or lid</option>
+          <option value="release" data-tool="gripper">Claw place (release at Z)</option>
+          <option value="z">Move to Z (X, Y unchanged)</option>
+          <option value="xyz">Move to X, Y, Z</option>
+          <option value="position">Go to saved position</option>
+          <option value="home">Go home</option>
+          <option value="park">Park</option>
+          <option value="wait">Wait</option>
+          <option value="pumpon" data-tool="suction">Pump on</option>
+          <option value="pumpoff" data-tool="suction">Release (pump off)</option>
+          <option value="clawopen" data-tool="gripper">Open claw</option>
+          <option value="clawclose" data-tool="gripper">Close claw</option>
+          <option value="wrist">Turn the wrist (claw)</option>
+          <option value="lift">Straight up, as high as it reaches</option>
+          <option value="gate">Wait for go (Space)</option>
+          <option value="repeat">Repeat (start of loop)</option>
+          <option value="end">End of repeat</option>
+        </select>
+        <span data-for="target camera lidat lidatw place_at">target</span><span data-for="vial">near target</span><input class="field" data-for="target camera vial lidat lidatw place_at" id="jLabel" placeholder="C4 or S1" maxlength="32" style="width:110px" list="jTargets" title="A sheet target (A1-D5) or a taught target's label">
+        <span data-for="camera_xy">X</span><input class="field num" data-for="camera_xy" id="jCx" style="width:64px">
+        <span data-for="camera_xy">Y</span><input class="field num" data-for="camera_xy" id="jCy" style="width:64px">
+        <span data-for="camera_xy">cup Z</span><input class="field num" data-for="camera_xy" id="jCz" value="80" style="width:64px" title="The cup's height; the camera is about 12 mm above it">
+        <datalist id="jTargets"></datalist>
+        <span data-for="target">at Z</span><input class="field num" data-for="target" id="jTz" placeholder="keep" style="width:72px" title="Cup height, mm; empty keeps the current Z">
+        <span data-for="camera">cup Z (lowest)</span><input class="field num" data-for="camera" id="jCamZ" placeholder="search" style="width:76px" title="The lowest the cup goes while this step searches, and where it ends, mm (the camera is about 12 mm above it). If the cup starts lower, it first goes straight up to this Z. Empty: the usual search heights.">
+        <span data-for="pick place">feel down at most</span><input class="field num" data-for="pick place" id="jDepth" value="80" style="width:64px"><span class="hint" data-for="pick place">mm</span>
+        <span data-for="z">Z</span><input class="field num" data-for="z" id="jZ" value="140" style="width:72px"><span class="hint" data-for="z">mm</span>
+        <span data-for="sweep">path</span><select class="field" data-for="sweep" id="jSwPath" style="width:150px"></select>
+        <span data-for="sweep">for</span><select class="field" data-for="sweep" id="jSwKind" style="width:110px">
+          <option value="label">a target</option><option value="color">a lid</option></select>
+        <input class="field" data-for="sweep" id="jSwLabel" list="jTargets" placeholder="C3 or taught name" style="width:150px">
+        <select class="field" data-for="sweep" id="jSwColor" style="width:96px">
+          <option value="red">Red</option><option value="yellow">Yellow</option><option value="blue">Blue</option>
+          <option value="white">White</option><option value="grey">Grey</option></select>
+        <label class="hint" data-for="sweep" id="jSwGrabL"><input type="checkbox" id="jSwGrab"> grab at Z</label>
+        <input class="field num" data-for="sweep" id="jSwZ" value="30" style="width:60px" title="The fingertips' height to close at, mm">
+        <span data-for="place_at">release at Z</span><input class="field num" data-for="place_at" id="jPz" value="35" style="width:64px" title="The fingertips' height to open at, mm (the vial's bottom just on the target)">
+        <span data-for="place_at">travel Z</span><input class="field num" data-for="place_at" id="jPtz" placeholder="keep" style="width:64px" title="Height to carry the vial over at, mm; empty keeps the current height">
+        <span data-for="vial lidat lidatw">lid</span><select class="field" data-for="vial lidat lidatw" id="jVColor" style="width:100px">
+          <option value="red">Red</option><option value="yellow">Yellow</option><option value="blue">Blue</option>
+          <option value="white">White</option><option value="grey">Grey</option></select>
+        <span data-for="lidatw">claw at</span><input class="field num" data-for="lidatw" id="jVWrist" value="45" style="width:56px" title="Wrist angle for the grab, degrees (-90 to 90; 0: the fingers along the arm, as on the Joint control tab)"><span class="hint" data-for="lidatw">°</span>
+        <label class="hint" data-for="vial lidat lidatw" title="Off: just put the claw over the lid"><input type="checkbox" id="jVGrab" checked> grab at Z</label>
+        <input class="field num" data-for="vial lidat lidatw" id="jVz" value="30" style="width:64px" title="The fingertips' height to close at, mm"><span class="hint" data-for="vial lidat lidatw">mm</span>
+        <span data-for="grip release">down to Z</span><input class="field num" data-for="grip release" id="jGz" value="20" style="width:72px" title="The fingertips' height to close / open at, mm"><span class="hint" data-for="grip release">mm, then back up</span>
+        <span data-for="wrist">to</span><input class="field num" data-for="wrist" id="jWristA" value="0" style="width:64px" title="Degrees, -90 to 90; 0: the fingers along the arm"><span class="hint" data-for="wrist">°</span>
+        <span data-for="xyz">X</span><input class="field num" data-for="xyz" id="jX" style="width:64px">
+        <span data-for="xyz">Y</span><input class="field num" data-for="xyz" id="jY" style="width:64px">
+        <span data-for="xyz">Z</span><input class="field num" data-for="xyz" id="jXz" style="width:64px">
+        <select class="field" data-for="position" id="jPos" style="width:180px"></select>
+        <input class="field num" data-for="wait" id="jWait" value="2" style="width:64px"><span class="hint" data-for="wait">s</span>
+        <span data-for="repeat">times</span><input class="field num" data-for="repeat" id="jTimes" value="5" inputmode="numeric" style="width:70px">
+        <span class="hint" data-for="repeat">then add the steps to repeat, then End of repeat</span>
+        <span data-for="gate">message</span><input class="field" data-for="gate" id="jGate" maxlength="120" placeholder="e.g. vial in place?" style="width:220px" title="Shown while the job waits; optional">
+        <span data-for="target camera camera_xy pick place grip release vial sweep lidat lidatw place_at z xyz position home park">speed</span>
+        <select class="field" data-for="target camera camera_xy pick place grip release vial sweep lidat lidatw place_at z xyz position home park" id="jSpeed" style="width:175px" title="This step's speed; the Settings speed if not chosen"></select>
+        <button class="btn" id="btnJobAdd">Add step</button>
+        <button class="btn ghost" id="btnJobEditCancel" hidden>Cancel</button>
+      </div>
+      <div class="hint" id="jobEditHint" hidden style="margin-top:6px"></div>
+      <div class="scroll" style="max-height:420px; margin-top:14px"><table id="jobTable"></table></div>
+      <div class="total" id="jobTotal"></div>
+      <div class="jogstep" style="margin-top:16px"><span>Move joints</span>
+        <span class="seg" id="jobMode"><button data-v="1" class="on">All together</button><button data-v="0">One at a time</button></span>
+        <span class="hint" id="jobModeHint">The cup travels in a straight line (one joint at a time only where the line isn't allowed).</span></div>
+      <div class="actions">
+        <button class="btn primary" id="btnJobRun">Run job</button>
+        <button class="btn" id="btnJobStop" disabled>Stop</button>
+        <span style="flex:1"></span>
+        <button class="btn ghost" id="btnJobClear">Clear</button>
+      </div>
+      <div class="divider"></div>
+      <div class="label">Saved jobs</div>
+      <div class="row" style="margin-bottom:16px">
+        <input class="field" id="jobName" placeholder="Job name, e.g. C4 to B1" style="flex:1">
+        <button class="btn" id="btnJobSave">Save job</button>
+      </div>
+      <div class="scroll"><table id="jobsTable"></table></div>
+    </section>
+
+    <!-- ================= CALIBRATION ================= -->
+    <section class="card">
+      <div class="label"><span class="n">02</span> Calibration</div>
+      <h2>Measure every target</h2>
+      <p class="sub">Goes home, then to the saved position <b>test_centered</b>, maps the sheet afresh, and centres the
+        camera exactly on every target from A1 to D5 it can reach, logging each one's position. Jobs use these
+        positions. Takes a few minutes; run it again whenever the sheet moves. Saved in config/target_calibration.yaml
+        and, per run, data/calibrations/.</p>
+      <div class="row">
+        <button class="btn primary" id="btnCal">Run calibration</button>
+        <button class="btn" id="btnCalStop" disabled>Stop</button>
+        <span class="hint" id="calInfo"></span>
+      </div>
+      <div class="scroll" style="max-height:460px; margin-top:14px"><table id="calTable"></table></div>
+    </section>
+  </div>
+  <div class="col" id="slotJobs"></div>
+</main>
+
+<div class="gobar" id="goBar" hidden>
+  <div><div class="k" id="goK">Job waiting</div><div class="m" id="goMsg">Waiting for your go</div></div>
+  <button class="btn go" id="btnGo">Continue<kbd>Space</kbd></button>
+  <button class="btn small light" id="btnGoStop">Stop job</button>
+</div>
+
+<div class="status" id="status"><div class="in"><span class="dot"></span><span class="k" id="statusK">Status</span>
+  <span class="msg" id="statusText">Starting...</span><span style="flex:1"></span>
+  <button class="btn small ghost" id="autoChip" title="Change in Settings"><span class="k" id="autoText">Auto-disconnect</span></button></div></div>
+
+<div class="overlay" id="limitsOverlay"><div class="modal" id="limitsModal"></div></div>
+<div class="overlay" id="settingsOverlay"><div class="modal" style="width:min(560px,100%)">
+  <div class="label">Settings</div>
+  <h3>Tool</h3>
+  <p class="sub">The end effector fitted. Positions everywhere are its tip's (the claw's: between its fingertips),
+    each tool keeps its own camera calibration, and the grip controls and job steps follow it.</p>
+  <select class="field" id="setTool" style="width:100%; margin-bottom:22px">
+    <option value="suction">Suction cup</option><option value="gripper">Claw (uArm gripper)</option></select>
+  <h3>Speed</h3>
+  <p class="sub">How fast the arm moves and how hard it speeds up and slows down. Every move uses the top speed;
+    only Pick and Place feel their way down slowly. If the arm clicks, ends up off target, or the status warns about
+    lost steps, choose a gentler setting.</p>
+  <select class="field" id="setMotion" style="width:100%; margin-bottom:6px"></select>
+  <p class="hint" id="setMotionHint" style="margin:0 0 22px"></p>
+  <h3>Auto-disconnect</h3>
+  <p class="sub">When the page has been closed (or hasn't checked in) for this long, the controller parks the arm,
+    lets go of it and stops, so the arm's USB connection isn't left held. Open the app again to reconnect.</p>
+  <label class="toggle" style="margin:6px 0 18px"><input type="checkbox" id="setAuto"><span class="sw"></span>
+    Disconnect automatically when the page is closed</label>
+  <div class="row"><span>After</span><input class="field num" id="setMinutes" inputmode="decimal"><span>minutes</span>
+    <span class="hint" id="setHint"></span></div>
+  <p class="sub" style="margin-top:16px">Browsers check in only about once a minute from background tabs, so the
+    shortest allowed time is a couple of minutes. With auto-disconnect off, the controller holds the arm until you press
+    Disconnect.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:8px">
+    <button class="btn ghost" id="btnSetCancel">Cancel</button><button class="btn primary" id="btnSetSave">Save</button></div>
+</div></div>
+<div class="overlay" id="goneOverlay"><div class="gone">
+  <img src="img/icon_lime.svg" alt="" style="height:54px">
+  <h3 id="goneTitle">Disconnected</h3><p id="goneText">The arm is parked and the controller has stopped. You can close this tab.</p>
+</div></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const JOINTS = [
+  { key: "yaw", name: "Base", sub: "rotation (yaw)" },
+  { key: "a", name: "Shoulder", sub: "lower arm (a)" },
+  { key: "b", name: "Elbow", sub: "upper arm (b)" },
+  { key: "wrist", name: "Wrist", sub: "end-effector rotation" },
+];
+let S = null;                 // last /api/state
+let filled = false;           // targets filled from the arm once
+let steps = [];               // path editor: [{position, seconds}]
+let plan = [];                // per-leg plan from the server
+let selPos = null;            // selected saved position name
+let lastPreview = null;
+let failures = 0;
+try { steps = JSON.parse(localStorage.getItem("ccit.steps") || "[]"); } catch (e) { steps = []; }
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (v, d = 1) => (v === null || v === undefined || isNaN(v)) ? "–" : Number(v).toFixed(d);
+function saveSteps() { try { localStorage.setItem("ccit.steps", JSON.stringify(steps)); } catch (e) {} }
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok || j.ok === false) throw new Error(j.error || r.statusText);
+  return j;
+}
+let flashUntil = 0;  // a message from this page (e.g. a refused request) stays up over the server's status
+function flash(msg, kind = "error") { flashUntil = Date.now() + 7000; setStatus(msg, kind); }
+function setStatus(msg, kind) {
+  $("status").className = "status " + (kind || "");
+  $("statusK").textContent = kind === "busy" ? "Working" : kind === "error" ? "Problem" : "Status";
+  $("statusText").textContent = msg;
+}
+async function act(path, body) {
+  try { flashUntil = 0; await api(path, body); poll(); } catch (e) { flash(e.message); }
+}
+
+/* ---------- joints panel ---------- */
+function buildJoints() {
+  const g = $("joints");
+  for (const j of JOINTS) {
+    g.insertAdjacentHTML("beforeend", `
+      <div class="jname">${j.name}<small>${j.sub}</small></div>
+      <div class="track" id="tr_${j.key}"><div class="rail"></div><div class="allowed" id="al_${j.key}"></div>
+        <div class="tick meas" id="tm_${j.key}"></div><div class="tick target" id="tt_${j.key}"></div>
+        <span class="rng" id="rl_${j.key}"></span><span class="rng r" id="rh_${j.key}"></span></div>
+      <input class="field num" id="t_${j.key}" inputmode="decimal">
+      <div class="meas-val" id="m_${j.key}">–</div>
+      <div class="jog"><button class="btn" data-jog="joint" data-axis="${JOINTS.indexOf(j)}" data-dir="-1" title="${j.name} −">−</button><button class="btn" data-jog="joint" data-axis="${JOINTS.indexOf(j)}" data-dir="1" title="${j.name} +">+</button></div>`);
+    $("t_" + j.key).addEventListener("input", () => { durManual = false; schedulePreview(); });
+    $("t_" + j.key).addEventListener("keydown", (e) => { if (e.key === "Enter") move(); });
+  }
+}
+function targets() {
+  const t = {};
+  for (const j of JOINTS) {
+    const v = parseFloat($("t_" + j.key).value);
+    t[j.key] = v;
+  }
+  return t;
+}
+function fillTargets(q, wrist) {
+  ["yaw", "a", "b"].forEach((k, i) => $("t_" + k).value = fmt(q[i], 1));
+  $("t_wrist").value = fmt(wrist, 1);
+  durManual = false;
+  schedulePreview();
+}
+function boxOf(key) {
+  if (!S || !S.limits) return [-90, 90];
+  return key === "wrist" ? S.limits.wrist : S.limits.box[key];
+}
+function placeTrack(key, allowed, target, measured) {
+  const [lo, hi] = boxOf(key);
+  const pct = (v) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  const al = $("al_" + key), tr = $("tr_" + key);
+  if (allowed) {
+    al.style.display = ""; al.style.left = pct(allowed[0]) + "%"; al.style.width = Math.max(0.6, pct(allowed[1]) - pct(allowed[0])) + "%";
+    $("rl_" + key).textContent = fmt(allowed[0]); $("rh_" + key).textContent = fmt(allowed[1]);
+    $("rl_" + key).style.left = pct(allowed[0]) + "%";
+    tr.classList.remove("none");
+  } else {
+    al.style.display = "none"; $("rl_" + key).textContent = "none here"; $("rl_" + key).style.left = "0"; $("rh_" + key).textContent = "";
+    tr.classList.add("none");
+  }
+  const tt = $("tt_" + key);
+  if (isNaN(target)) tt.style.display = "none"; else { tt.style.display = ""; tt.style.left = pct(target) + "%"; }
+  const tm = $("tm_" + key);
+  if (measured === null || measured === undefined) tm.style.display = "none"; else { tm.style.display = ""; tm.style.left = pct(measured) + "%"; }
+  const inside = allowed && !isNaN(target) && target >= allowed[0] - 1e-6 && target <= allowed[1] + 1e-6;
+  $("t_" + key).classList.toggle("bad", !inside && !isNaN(target));
+}
+
+let previewTimer = null;
+// The move time follows the shortest time each new target allows, until you type your own; a new target
+// (typed, loaded, or Go to) or clearing the field goes back to the shortest.
+let durManual = false;
+const shortest = (t) => (Math.ceil(t * 100 - 1e-6) / 100).toFixed(2);
+function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(preview, 140); }
+async function preview() {
+  if (!S || !S.connected) return;
+  const t = targets(), dur = $("duration").value;
+  if (["yaw", "a", "b", "wrist"].some((k) => isNaN(t[k]))) {
+    showPreview(false, "Type a number for every joint."); return;
+  }
+  try {
+    const { preview: p } = await api("/api/preview", { q: t, wrist: t.wrist, duration: dur === "" ? null : parseFloat(dur),
+      together: $("together").checked });
+    lastPreview = p;
+    const m = S.measured || [];
+    ["yaw", "a", "b"].forEach((k, i) => placeTrack(k, p.ranges[k], t[k], m[i]));
+    placeTrack("wrist", p.wrist_range, t.wrist, m[3]);
+    if (!p.ok) { showPreview(false, p.reason); $("timeHint").textContent = ""; return; }
+    const tl = p.tool;
+    showPreview(true, `Reachable · cup at x ${fmt(tl[0])}  y ${fmt(tl[1])}  z ${fmt(tl[2])} mm` + (tl[2] < 5 ? " (at table level)" : ""));
+    const th = $("timeHint");
+    if (p.moves && !durManual && p.time_range && p.time_range[1] > 0) {
+      const v = shortest(p.time_range[0]);
+      if ($("duration").value !== v) { $("duration").value = v; return preview(); }  // re-check with it
+    }
+    if (!p.moves) { th.className = "hint"; th.textContent = "No arm joint changes"; }
+    else {
+      const how = p.mode === "together" ? "together" : "one joint at a time" + (p.note ? " (straight line not allowed here)" : "");
+      th.className = "hint " + (p.time_ok ? "ok" : "bad");
+      th.textContent = `${p.time_ok ? (durManual ? "OK" : "Shortest") : "Out of range"} · ${how} · allowed ${fmt(p.time_range[0], 2)}–${fmt(p.time_range[1], 1)} s`;
+    }
+    $("duration").classList.toggle("bad", p.moves && !p.time_ok);
+  } catch (e) { showPreview(false, e.message); }
+}
+function showPreview(ok, text) {
+  $("preview").className = "preview " + (ok ? "ok" : "bad");
+  $("previewText").textContent = text;
+}
+async function move(label) {
+  const t = targets();
+  if (["yaw", "a", "b", "wrist"].some((k) => isNaN(t[k]))) return flash("Type a number for every joint.");
+  if (!durManual) { clearTimeout(previewTimer); await preview(); }  // fill in this target's shortest time first
+  const d = parseFloat($("duration").value);
+  if (!(d > 0)) return flash("Move time must be a positive number of seconds.");
+  await act("/api/move", { q: t, wrist: t.wrist, duration: d, together: $("together").checked, label: label || "Move" });
+}
+
+/* ---------- saved positions ---------- */
+function renderPositions() {
+  const P = S.positions || {}, names = Object.keys(P);
+  const tbl = $("posTable");
+  if (!names.length) { tbl.innerHTML = `<tr><td><div class="empty">No saved positions yet. Move the arm, name it, and save.</div></td></tr>`; }
+  else tbl.innerHTML = `<tr><th>Name</th><th class="num">Base</th><th class="num">Shoulder</th><th class="num">Elbow</th><th class="num">Wrist</th><th></th></tr>` +
+    names.map((n) => { const p = P[n]; return `<tr class="${n === selPos ? "sel" : ""}" data-n="${esc(n)}">
+      <td>${esc(n)}</td><td class="num">${fmt(p.yaw)}</td><td class="num">${fmt(p.a)}</td><td class="num">${fmt(p.b)}</td><td class="num">${fmt(p.wrist)}</td>
+      <td class="acts"><button class="btn small primary" data-go>Go to</button>
+        <button class="btn small ghost" data-load>Load</button><button class="btn small danger" data-del>Delete</button></td></tr>`; }).join("");
+  const sel = $("addPos"), keep = sel.value;
+  sel.innerHTML = names.length ? names.map((n) => `<option>${esc(n)}</option>`).join("") : `<option value="">No saved positions</option>`;
+  if (names.includes(keep)) sel.value = keep;
+}
+$("posTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-n]"); if (!tr) return;
+  const n = tr.dataset.n, p = S.positions[n];
+  selPos = n; $("posName").value = n; $("addPos").value = n;
+  if (e.target.closest("[data-go]")) { fillTargets([p.yaw, p.a, p.b], p.wrist); setTimeout(() => move(`Go to '${n}'`), 200); }
+  else if (e.target.closest("[data-load]")) { fillTargets([p.yaw, p.a, p.b], p.wrist); flash(`Loaded '${n}' into the targets. Press Move to go there.`, "ok"); }
+  else if (e.target.closest("[data-del]")) { if (confirm(`Delete the saved position '${n}'?`)) act("/api/positions/delete", { name: n }); }
+  renderPositions();
+});
+$("btnSavePos").onclick = () => {
+  const n = $("posName").value.trim();
+  if (!n) return flash("Type a name for the position first.");
+  if (S.positions[n] && !confirm(`A position named '${n}' already exists. Replace it with the arm's current position?`)) return;
+  selPos = n; act("/api/positions/save", { name: n });
+};
+$("posName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSavePos").click(); });
+
+/* ---------- path ---------- */
+let planTimer = null;
+function schedulePlan() { clearTimeout(planTimer); planTimer = setTimeout(replan, 120); }
+async function replan() {
+  saveSteps();
+  if (!S || !S.connected) return renderPath();
+  try { plan = (await api("/api/path/plan", { steps, together: $("together").checked })).plan; } catch (e) { plan = []; }
+  renderPath();
+}
+function renderPath() {
+  const tbl = $("pathTable");
+  if (!steps.length) { tbl.innerHTML = `<tr><td><div class="empty">No legs yet. Pick a saved position, set its time, and add it.</div></td></tr>`; }
+  else tbl.innerHTML = `<tr><th>#</th><th>Position</th><th>Joints</th><th class="num">Leg s</th><th class="num">Allowed s</th><th></th></tr>` +
+    steps.map((s, k) => {
+      const lp = plan[k] || {}, err = lp.error;
+      const mode = lp.missing ? `<span class="pill miss">missing</span>` : lp.mode ? `<span class="pill ${lp.mode === "together" ? "tog" : ""}">${lp.mode === "together" ? "together" : "one at a time"}</span>` : "";
+      const allowed = lp.time_range ? (lp.time_range[1] > 0 ? `${fmt(lp.time_range[0])}–${fmt(lp.time_range[1], 0)}` : (lp.missing ? "–" : "no arm move")) : "";
+      return `<tr class="${err ? "badrow" : ""}" data-k="${k}"><td class="mono">${k + 1}</td><td>${esc(s.position)}</td><td>${mode}</td>
+        <td class="num"><input class="field num" data-time value="${s.seconds > 0 ? s.seconds : ""}" placeholder="fastest"></td><td class="num">${allowed}</td>
+        <td class="acts"><button class="btn small ghost" data-up title="Move up">↑</button><button class="btn small ghost" data-down title="Move down">↓</button>
+          <button class="btn small danger" data-rm title="Remove">✕</button></td></tr>` +
+        (err ? `<tr class="badrow"><td></td><td colspan="5" class="err">${esc(err)}</td></tr>` : "");
+    }).join("");
+  const total = steps.reduce((a, s, k) => a + (s.seconds > 0 ? s.seconds : ((plan[k] || {}).time_range || [0])[0]), 0), bad = plan.filter((p) => p && p.error).length;
+  $("pathTotal").className = "total" + (bad ? " bad" : "");
+  $("pathTotal").textContent = steps.length ? `${steps.length} legs · ${fmt(total, 1)} s of motion` + (bad ? ` · ${bad} leg(s) can't run as set` : "") : "";
+  updateButtons();
+}
+$("pathTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+  const k = +tr.dataset.k;
+  if (e.target.closest("[data-up]") && k > 0) [steps[k - 1], steps[k]] = [steps[k], steps[k - 1]];
+  else if (e.target.closest("[data-down]") && k < steps.length - 1) [steps[k + 1], steps[k]] = [steps[k], steps[k + 1]];
+  else if (e.target.closest("[data-rm]")) steps.splice(k, 1);
+  else return;
+  schedulePlan();
+});
+$("pathTable").addEventListener("change", (e) => {
+  if (!e.target.matches("[data-time]")) return;
+  const k = +e.target.closest("tr").dataset.k, raw = e.target.value.trim(), v = raw === "" ? 0 : parseFloat(raw);
+  if (!(v >= 0)) { flash("Leg time must be a number of seconds, or empty for as fast as allowed."); e.target.value = steps[k].seconds || ""; return; }
+  steps[k].seconds = v; schedulePlan();
+});
+$("btnAdd").onclick = () => {
+  const n = $("addPos").value, raw = $("addTime").value.trim(), v = raw === "" ? 0 : parseFloat(raw);
+  if (!n) return flash("Save a position first, then add it to the path.");
+  if (!(v >= 0)) return flash("Leg time must be a number of seconds, or empty for as fast as allowed.");
+  steps.push({ position: n, seconds: v }); schedulePlan();
+};
+$("btnClear").onclick = () => { if (steps.length && confirm("Remove every leg from the path?")) { steps = []; schedulePlan(); } };
+$("btnRun").onclick = () => runPath("Path");
+async function runPath(label) {
+  if (!steps.length) return flash("The path is empty: add legs first.");
+  await act("/api/path/run", { steps, together: $("together").checked, label });
+}
+$("btnStop").onclick = () => { act("/api/path/stop", {}); };
+
+/* ---------- saved paths ---------- */
+function renderPaths() {
+  const P = S.paths || {}, names = Object.keys(P), tbl = $("pathsTable");
+  if (!names.length) { tbl.innerHTML = `<tr><td><div class="empty">No saved paths yet. Build a path above, name it, and save.</div></td></tr>`; return; }
+  tbl.innerHTML = `<tr><th>Name</th><th class="num">Legs</th><th class="num">Time s</th><th></th></tr>` + names.map((n) => {
+    const st = P[n], missing = [...new Set(st.filter((s) => !(s.position in S.positions)).map((s) => s.position))];
+    return `<tr data-n="${esc(n)}"><td>${esc(n)}${missing.length ? ` <span class="pill miss" title="Positions no longer saved">missing: ${esc(missing.join(", "))}</span>` : ""}</td>
+      <td class="num">${st.length}</td><td class="num">${st.some((s) => !(s.seconds > 0)) ? "fastest" : fmt(st.reduce((a, s) => a + s.seconds, 0), 1)}</td>
+      <td class="acts"><button class="btn small primary" data-run>Run</button><button class="btn small ghost" data-load>Load</button>
+        <button class="btn small danger" data-del>Delete</button></td></tr>`;
+  }).join("");
+}
+$("pathsTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-n]"); if (!tr) return;
+  const n = tr.dataset.n;
+  $("pathName").value = n;
+  const load = () => { steps = S.paths[n].map((s) => ({ position: s.position, seconds: s.seconds })); return replan(); };
+  if (e.target.closest("[data-load]")) load().then(() => flash(`Loaded path '${n}'.`, "ok"));
+  else if (e.target.closest("[data-run]")) load().then(() => runPath(`Path '${n}'`));
+  else if (e.target.closest("[data-del]")) { if (confirm(`Delete the saved path '${n}'?`)) act("/api/paths/delete", { name: n }); }
+});
+$("btnSavePath").onclick = () => {
+  const n = $("pathName").value.trim();
+  if (!n) return flash("Type a name for the path first.");
+  if (!steps.length) return flash("The path is empty: add legs before saving it.");
+  if (S.paths[n] && !confirm(`A path named '${n}' already exists. Replace it?`)) return;
+  act("/api/paths/save", { name: n, steps });
+};
+
+/* ---------- limits modal ---------- */
+$("btnLimits").onclick = () => {
+  const L = S && S.limits; if (!L) return;
+  const E = L.envelope;
+  let h = `<div class="label">Measured joint limits</div>`;
+  if (!E) h += `<h3>No measured limits installed</h3><p class="sub">Only the firmware's limit constants are enforced. Measure them below.</p>`;
+  else {
+    h += `<h3>What the arm may do</h3><p class="sub">From config/joint_limits.yaml, measured ${esc(E.meta.measured || "?")}, arm ${esc((E.meta.arm || {}).uid || "?")}.
+      Moves stay <b>${E.margin}°</b> inside these. Between two measured rows the stricter applies; outside them nothing is allowed.
+      Why: <b>stall</b> the joint physically stopped · <b>table</b> the sweep ended to keep the cup off the table · <b>firmware</b> the firmware's own limit.</p>`;
+    if (E.base) h += `<p class="mono" style="font-size:14px">Base ${fmt(E.base[0])}° to ${fmt(E.base[1])}°</p>`;
+    const tbl = (title, other, rows) => `<div class="label" style="margin-top:22px">${title}</div><table><tr><th class="num">${other} °</th><th class="num">Lowest °</th><th></th><th class="num">Highest °</th><th></th></tr>` +
+      rows.map((r) => `<tr><td class="num">${fmt(r.at)}</td><td class="num">${fmt(r.lo)}</td><td><span class="why">${r.why_lo}</span></td><td class="num">${fmt(r.hi)}</td><td><span class="why">${r.why_hi}</span></td></tr>`).join("") + `</table>`;
+    h += tbl("Shoulder range by elbow angle", "Elbow", E.shoulder_by_elbow) + tbl("Elbow range by shoulder angle", "Shoulder", E.elbow_by_shoulder);
+    if (E.meta.source) h += `<p class="sub" style="margin-top:18px">${esc(E.meta.source)}</p>`;
+  }
+  h += `<p class="sub">Also always enforced: the cup stays above z = ${L.z_floor} mm and clear of the firmware's minimum reach.</p>
+    <div class="divider"></div>
+    <div class="label">Retest the limits</div>
+    <h3>Measure them again</h3>
+    <p class="sub">Each joint creeps slowly (encoder watched) until it physically stops, then backs off; the cup is kept
+      at least the <b>table margin</b> above the table by the model. The shoulder is swept at each elbow angle listed, the elbow at each
+      shoulder angle. Measured with the firmware's limits only; nothing changes until you install the result.
+      <b>Clear the arm's whole reach and keep a hand near the power switch.</b> Brief clicking at a stop is normal.</p>
+    <div class="row" style="gap:8px; margin-bottom:10px">
+      <span class="hint">Presets:</span>
+      <button class="btn small ghost" data-preset="low">Low shoulder angles (where moves are refused now, ~5 min)</button>
+      <button class="btn small ghost" data-preset="full">Full survey (~15 min)</button>
+    </div>
+    <div class="xyz" style="grid-template-columns: 220px 1fr; margin-bottom:12px">
+      <div class="axis">Base sweep</div><label class="row" style="gap:8px"><input type="checkbox" id="ltBase"> left and right stops</label>
+      <div class="axis">Shoulder sweeps <small>at elbow angles, °</small></div><input class="field" id="ltShoulder" value="20 40">
+      <div class="axis">Elbow sweeps <small>at shoulder angles, °</small></div><input class="field" id="ltElbow" value="50">
+      <div class="axis">Creep speed <small>°/s</small></div><input class="field num" id="ltSpeed" value="4" style="width:90px">
+      <div class="axis">Table margin <small>mm</small></div><input class="field num" id="ltMargin" value="30" style="width:90px">
+    </div>
+    <div class="row"><button class="btn primary" id="btnLtRun">Start limit test</button><button class="btn" id="btnLtStop">Stop</button></div>
+    <div class="row" style="margin-top:12px; gap:10px"><span class="hint">Or review an earlier result:</span>
+      <select class="field" id="ltSaved" style="flex:1">${(S.saved_limit_tests || []).map((t) => `<option value="${esc(t.file)}">${esc(t.file.replace("joint_limits_", "").replace(".yaml", "").replace(/^(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)$/, "$1-$2-$3 $4:$5"))} · ${t.rows} rows${t.base ? " + base" : ""}${t.complete ? "" : " (stopped early)"}</option>`).join("") || "<option value=''>none saved</option>"}</select>
+      <button class="btn" id="btnLtReview">Review</button></div>
+    <div id="limitTest" style="margin-top:16px"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:18px"><button class="btn" id="btnCloseLimits">Close</button></div>`;
+  $("limitsModal").innerHTML = h; $("limitsOverlay").classList.add("show");
+  $("btnCloseLimits").onclick = () => $("limitsOverlay").classList.remove("show");
+  document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+    const full = b.dataset.preset === "full";
+    $("ltBase").checked = full;
+    $("ltShoulder").value = full ? "0 15 30 45 60 75" : "20 40";
+    $("ltElbow").value = full ? "20 40 60 80 100 120" : "50";
+  });
+  const nums = (id) => $(id).value.split(/[\s,]+/).filter(Boolean).map(Number);
+  $("btnLtRun").onclick = () => {
+    const sh = nums("ltShoulder"), el = nums("ltElbow");
+    if ([...sh, ...el].some(isNaN)) return flash("Sweep angles: numbers separated by spaces.");
+    if (!confirm("Start the limit test? The arm will push each joint to its physical stops. Clear its whole reach and keep a hand near the power switch.")) return;
+    act("/api/limits/measure", { base: $("ltBase").checked, shoulder_at: sh, elbow_at: el,
+      speed: parseFloat($("ltSpeed").value), table_margin: parseFloat($("ltMargin").value) });
+  };
+  $("btnLtStop").onclick = () => act("/api/job/stop", {});
+  $("btnLtReview").onclick = () => $("ltSaved").value && act("/api/limits/review", { file: $("ltSaved").value });
+  limitSeen = ""; renderLimitTest();
+};
+let limitSeen = "";
+function renderLimitTest() {
+  const box = $("limitTest");
+  if (!box || !$("limitsOverlay").classList.contains("show")) return;
+  const R = S && S.limit_run, running = !!(S && S.busy === "Measuring limits");
+  $("btnLtRun").disabled = !S || !!S.busy || !S.connected;
+  $("btnLtStop").disabled = !running;
+  const key = JSON.stringify([R, running]); if (key === limitSeen) return; limitSeen = key;
+  if (!R) { box.innerHTML = ""; return; }
+  let h = `<div class="label">${running ? "Measuring..." : R.complete ? "Result" : "Result so far (stopped)"} · started ${esc(R.started)} · ${esc(R.file)}</div>
+    <pre class="mono" style="font-size:12px; background:var(--light-blue); border-radius:10px; padding:10px 12px; max-height:180px; overflow:auto; white-space:pre-wrap">${esc(R.log.slice(-40).join("\n"))}</pre>`;
+  const E = R.result, cur = S.limits && S.limits.envelope;
+  if (E && !running) {
+    const near = (rows, at) => (rows || []).find((r) => Math.abs(r.at - at) <= 3);
+    const tbl = (title, other, rows, curRows) => rows.length ? `<div class="label" style="margin-top:16px">${title}</div><table><tr><th class="num">${other} °</th><th class="num">New range °</th><th class="num">Installed now °</th></tr>` +
+      rows.map((r) => { const c = near(curRows, r.at); return `<tr><td class="num">${fmt(r.at)}</td><td class="num">${fmt(r.lo)} <span class="why">${r.why_lo}</span> to ${fmt(r.hi)} <span class="why">${r.why_hi}</span></td>
+        <td class="num">${c ? `${fmt(c.lo)} to ${fmt(c.hi)}` : "not measured"}</td></tr>`; }).join("") + `</table>` : "";
+    if (E.base) h += `<p class="mono" style="font-size:13px">Base ${fmt(E.base[0])}° to ${fmt(E.base[1])}° (installed: ${cur && cur.base ? `${fmt(cur.base[0])}° to ${fmt(cur.base[1])}°` : "firmware limits"})</p>`;
+    h += tbl("Shoulder range by elbow angle", "Elbow", E.shoulder_by_elbow, cur && cur.shoulder_by_elbow)
+       + tbl("Elbow range by shoulder angle", "Shoulder", E.elbow_by_shoulder, cur && cur.elbow_by_shoulder);
+    h += `<p class="sub" style="margin-top:14px"><b>Merge</b> adds these rows to the installed limits, replacing rows within 3° of the same angle (keeps everything else).
+      <b>Replace</b> installs only what this test measured: use it after a full survey. Either way the old file is backed up in config/.</p>
+      <div class="row"><button class="btn primary" id="btnLtMerge">Merge into installed limits</button><button class="btn" id="btnLtReplace">Replace installed limits</button>
+      <span style="flex:1"></span><button class="btn ghost" id="btnLtDiscard">Discard</button></div>`;
+  }
+  box.innerHTML = h;
+  const pre = box.querySelector("pre"); if (pre) pre.scrollTop = pre.scrollHeight;
+  if ($("btnLtMerge")) {
+    $("btnLtMerge").onclick = () => confirm("Merge the new measurements into the installed limits?") && act("/api/limits/install", { mode: "merge" }).then(() => setTimeout(() => $("btnLimits").click(), 600));
+    $("btnLtReplace").onclick = () => confirm("Replace the installed limits with only what this test measured?") && act("/api/limits/install", { mode: "replace" }).then(() => setTimeout(() => $("btnLimits").click(), 600));
+    $("btnLtDiscard").onclick = () => act("/api/limits/discard", {});
+  }
+}
+$("limitsOverlay").addEventListener("click", (e) => { if (e.target === $("limitsOverlay")) $("limitsOverlay").classList.remove("show"); });
+
+/* ---------- settings ---------- */
+function openSettings() {
+  if (!S || !S.settings) return;
+  const st = S.settings;
+  $("setAuto").checked = st.auto_disconnect; $("setMinutes").value = st.idle_minutes;
+  $("setHint").className = "hint"; $("setHint").textContent = `${st.min_minutes}–${st.max_minutes} min`;
+  $("setMinutes").disabled = !st.auto_disconnect; $("setMinutes").classList.remove("bad");
+  const P = st.profiles || {};
+  $("setMotion").innerHTML = Object.entries(P).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join("");
+  $("setMotion").value = st.motion || "fast"; motionHint();
+  $("setTool").value = S.tool || "suction";
+  $("settingsOverlay").classList.add("show");
+}
+function motionHint() {
+  const p = ((S.settings || {}).profiles || {})[$("setMotion").value];
+  $("setMotionHint").textContent = p ? `Up to ${p.max_speed} mm/s in straight lines and ${p.max_joint_speed}°/s per joint; ramps ${p.joint_accel}°/s², starts and stops at ${p.joint_jerk}°/s.` : "";
+}
+$("setMotion").onchange = motionHint;
+$("btnSettings").onclick = openSettings;
+$("btnSpeed").onclick = openSettings;
+$("btnTool").onclick = openSettings;
+$("autoChip").onclick = openSettings;
+$("setAuto").onchange = () => { $("setMinutes").disabled = !$("setAuto").checked; };
+$("btnSetCancel").onclick = () => $("settingsOverlay").classList.remove("show");
+$("settingsOverlay").addEventListener("click", (e) => { if (e.target === $("settingsOverlay")) $("settingsOverlay").classList.remove("show"); });
+$("btnSetSave").onclick = async () => {
+  const st = S.settings, m = parseFloat($("setMinutes").value), on = $("setAuto").checked;
+  if (on && !(m >= st.min_minutes && m <= st.max_minutes)) {
+    $("setMinutes").classList.add("bad"); $("setHint").className = "hint bad";
+    $("setHint").textContent = `Must be ${st.min_minutes}–${st.max_minutes} minutes`; return;
+  }
+  try {
+    await api("/api/settings", { auto_disconnect: on, idle_minutes: on ? m : st.idle_minutes });
+    if ($("setTool").value !== (S.tool || "suction")) await api("/api/tool", { tool: $("setTool").value });
+    if ($("setMotion").value && $("setMotion").value !== st.motion) await api("/api/motion", { name: $("setMotion").value });
+    $("settingsOverlay").classList.remove("show"); poll();
+  } catch (e) { $("setHint").className = "hint bad"; $("setHint").textContent = e.message; }
+};
+$("setMinutes").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnSetSave").click(); });
+
+/* ---------- camera ---------- */
+let camLive = false;
+function renderCamera() {
+  if (!S.camera) {  // a controller started before the camera support was installed
+    $("camMsg").style.display = ""; $("camChip").hidden = true; $("btnCamRetry").hidden = true;
+    $("camMsgText").textContent = "The arm controller running now is an older version without camera support. " +
+      "Press Disconnect (top right), then open the CCIT Arm Control app again.";
+    return;
+  }
+  const c = S.camera;
+  const live = c.connected && !c.error;
+  if (live && !camLive) { $("camImg").src = "/api/camera/stream?t=" + Date.now(); $("camImg").hidden = false; }
+  if (!live && camLive) { $("camImg").removeAttribute("src"); $("camImg").hidden = true; }
+  camLive = live;
+  $("camMsg").style.display = live ? "none" : "";
+  $("camMsgText").textContent = c.connecting ? "Connecting to the camera..." :
+    c.error ? `Camera not available: ${c.error}` : "Looking for the camera...";
+  $("btnCamRetry").hidden = !!(c.connecting || live || !c.error);
+  $("camChip").hidden = !live;
+  if (live) {
+    $("camChipText").textContent = `${c.sensor} · ${c.size[0]}×${c.size[1]}` + (c.fps ? ` · ${fmt(c.fps, 0)} fps` : "");
+    $("camSub").textContent = `OpenMV Cam M7 (${c.sensor}) on ${c.port}, live. It turns with the base, so the picture rotates as the arm swings.`;
+  }
+  $("btnSnap").classList.toggle("disabled", !live);
+  $("btnSnap").style.pointerEvents = live ? "" : "none"; $("btnSnap").style.opacity = live ? "" : ".38";
+}
+function renderOverlay() {
+  const V = S.vision, ov = $("camOverlay");
+  const show = camLive && V && V.size && (S.busy && S.busy.startsWith("Find") || Date.now() / 1000 - V.t < 60);
+  if (!show) { ov.innerHTML = ""; return; }
+  ov.setAttribute("viewBox", `-0.5 -0.5 ${V.size[0]} ${V.size[1]}`);  // detections: pixel i's centre is at i
+  const r = 9;
+  let h = "";
+  const labelled = new Set();
+  for (const L of V.labels || []) {
+    const isT = L.label === V.target;
+    labelled.add(Math.round(L.u) + "," + Math.round(L.v));
+    h += `<circle class="${isT ? "tgt" : "ring" + (L.seen ? "" : " pred")}" cx="${L.u}" cy="${L.v}" r="${isT ? r + 3 : r}"/>`;
+    h += `<rect class="tag${isT ? " tgt-tag" : ""}" x="${L.u + 9}" y="${L.v - 20}" width="20" height="12" rx="3"/>` +
+      `<text class="${isT ? "tgt-text" : ""}" x="${L.u + 12}" y="${L.v - 11}">${L.label}</text>`;
+  }
+  if (!(V.labels || []).length) for (const m of V.marks || []) h += `<circle class="ring" cx="${m.u}" cy="${m.v}" r="${m.r || r}"/>`;
+  if (V.target_px && V.target) {  // tracked target while steering
+    const [u, v] = V.target_px;
+    const tw = 6 + 6.2 * String(V.target).length;  // the tag fits the label (custom targets have long names)
+    h += `<circle class="tgt" cx="${u}" cy="${v}" r="${r + 3}"/><rect class="tag tgt-tag" x="${u + 11}" y="${v - 22}" width="${tw}" height="12" rx="3"/>` +
+      `<text class="tgt-text" x="${u + 14}" y="${v - 13}">${esc(V.target)}</text>`;
+  }
+  ov.innerHTML = h;
+}
+async function findTarget() {
+  const t = $("findLabel").value.trim().toUpperCase();
+  if (!/^[A-D][1-5]$/.test(t)) { $("findLabel").classList.add("bad"); return flash("Type a target from A1 to D5."); }
+  $("findLabel").classList.remove("bad"); $("findLabel").value = t;
+  await act("/api/target/find", { label: t });
+}
+$("btnFind").onclick = findTarget;
+$("findLabel").addEventListener("keydown", (e) => { if (e.key === "Enter") findTarget(); });
+$("findLabel").addEventListener("input", () => $("findLabel").classList.remove("bad"));
+$("btnFindStop").onclick = () => act("/api/target/stop", {});
+$("btnCup").onclick = () => {
+  const t = $("findLabel").value.trim().toUpperCase(), z = parseFloat($("cupZ").value);
+  if (!/^[A-D][1-5]$/.test(t)) { $("findLabel").classList.add("bad"); return flash("Type a target, A1 to D5."); }
+  if (isNaN(z)) { $("cupZ").classList.add("bad"); return flash("Type the cup's height in mm."); }
+  $("findLabel").classList.remove("bad"); $("cupZ").classList.remove("bad");
+  act("/api/target/cup", { label: t, z });
+};
+$("btnCupCal").onclick = () => S && S.sheet && S.sheet.centred &&
+  confirm(`Is the cup tip exactly on ${S.sheet.centred}'s cross? This sets where Cup over target puts the cup.`) &&
+  act("/api/target/cup_offset", {});
+async function teachTarget(t) {
+  t = (t || "").trim().toUpperCase();
+  if (!/^[A-D][1-5]$/.test(t)) { $("teachLabel").classList.add("bad"); return flash("Type the target the camera is over, A1 to D5."); }
+  $("teachLabel").classList.remove("bad"); $("teachLabel").value = "";
+  await act("/api/target/correct", { label: t });
+}
+$("btnTeach").onclick = () => teachTarget($("teachLabel").value);
+$("teachLabel").addEventListener("keydown", (e) => { if (e.key === "Enter") teachTarget($("teachLabel").value); });
+$("teachLabel").addEventListener("input", () => $("teachLabel").classList.remove("bad"));
+$("btnConfirm").onclick = () => S.sheet && S.sheet.last_find && teachTarget(S.sheet.last_find);
+$("btnForget").onclick = () => confirm("Forget where the sheet is? The next Find will map it again.")
+  && act("/api/target/forget", {});
+$("btnSnap").onclick = () => {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  $("btnSnap").download = `wrist-camera-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  $("btnSnap").href = "/api/camera/frame.jpg?t=" + Date.now();
+};
+$("camGuides").onchange = () => { const on = $("camGuides").checked; $("camXh").hidden = !on; $("camBox").hidden = !on; };
+$("btnCamReconnect").onclick = $("btnCamRetry").onclick = () => { camLive = false; $("camImg").removeAttribute("src"); act("/api/camera/connect", {}); };
+$("camImg").onerror = () => { if (camLive) setTimeout(() => { if (camLive) $("camImg").src = "/api/camera/stream?t=" + Date.now(); }, 1500); };
+
+/* ---------- header & global ---------- */
+$("btnMove").onclick = () => move();
+$("btnRead").onclick = () => { if (S && S.current) { fillTargets(S.current, S.wrist); flash("Targets set to the arm's current position.", "ok"); } };
+$("btnHome").onclick = () => act("/api/home", {});
+$("btnEnc").onclick = () => act("/api/encoders/check", {});
+$("btnPark").onclick = () => act("/api/park", {});
+$("btnRetry").onclick = () => act("/api/connect", {});
+$("btnQuit").onclick = () => { if (confirm("Park the arm, disconnect and stop the controller?")) act("/api/quit", {}); };
+$("duration").addEventListener("input", () => { durManual = $("duration").value.trim() !== ""; schedulePreview(); });
+$("duration").addEventListener("keydown", (e) => { if (e.key === "Enter") move(); });
+$("together").addEventListener("change", () => { schedulePreview(); schedulePlan(); });
+
+function updateButtons() {
+  const busy = !S || !!S.busy, conn = S && S.connected;
+  for (const id of ["btnMove", "btnHome", "btnPark", "btnEnc", "btnSavePos", "btnRun", "btnAdd", "btnXyzMove", "btnXyzHome", "btnXyzPark"])
+    $(id).disabled = busy || !conn;
+  $("btnRead").disabled = !conn;
+  $("btnXyzRead").disabled = !conn;
+  document.querySelectorAll("#posTable [data-go], #pathsTable [data-run]").forEach((b) => b.disabled = busy || !conn);
+  $("btnStop").disabled = !(S && S.busy && S.busy.startsWith("Path"));
+}
+
+let lastKey = "";
+function render() {
+  const conn = S.connected;
+  $("chipConn").className = "chip " + (conn ? "on" : S.busy === "Connecting" ? "warn" : "off");
+  $("connText").textContent = conn ? `${S.info.name || "uArm"} · ${S.info.uid || ""}` : S.busy === "Connecting" ? "Connecting" : "Not connected";
+  $("chipPower").className = "chip " + (!conn ? "" : S.powered ? "on" : "off");
+  $("powerText").textContent = conn ? (S.powered ? "12 V on" : "12 V off") : "12 V";
+  $("banner").hidden = !(S.connect_error && !conn);
+  $("bannerText").textContent = S.connect_error ? `Can't reach the arm: ${S.connect_error}. Check USB and the 12 V power, then retry.` : "";
+  if (S.busy || Date.now() > flashUntil) { flashUntil = 0; setStatus(S.status, S.busy ? "busy" : S.status_kind); }
+  if (conn) {
+    ["yaw", "a", "b", "wrist"].forEach((k, i) => $("m_" + k).textContent = S.measured ? fmt(S.measured[i], 2) : "–");
+    if (!filled && S.current) { fillTargets(S.current, S.wrist); filled = true; }
+    if (S.arm) AX.forEach((k, i) => $("c_" + k).textContent = fmt(S.arm.tool[i], 1));
+    if (!xyzFilled && S.arm) { fillXyz(S.arm.tool); xyzFilled = true; }
+  }
+  renderCamera(); renderOverlay(); renderSuction(); renderJobsTab(); renderLimitTest(); renderGo(); renderJog(); renderTargets();
+  $("btnTool").textContent = "Tool: " + (S.tool === "gripper" ? "Claw" : "Suction cup");
+  if (S.settings && S.settings.profiles) $("btnSpeed").textContent = "Speed: " + S.settings.profiles[S.settings.motion || "fast"].label.split(" (")[0];
+  if (!$("page-xyz").hidden) loadWorkspace();
+  $("btnFindStop").disabled = !(S.busy && S.busy.startsWith("Find"));
+  const camOk = !S.busy && S.connected && S.camera && S.camera.connected;
+  $("btnFind").disabled = !camOk;
+  $("btnTeach").disabled = !camOk;
+  $("btnCup").disabled = !camOk;
+  $("btnCupCal").disabled = !!S.busy || !S.connected || !(S.sheet && S.sheet.centred);
+  if (S.sheet && S.sheet.offset_used) {
+    const o = S.sheet.offset_used;
+    $("offInfo").textContent = `camera ${fmt(o[0])} mm out, ${fmt(o[1])} mm to the side of the cup · `
+      + (S.sheet.cup_offset ? "calibrated here" : "sapho-uarm's measurement, not checked here");
+  }
+  const sh = S.sheet || {};
+  $("btnConfirm").disabled = !camOk || !sh.last_find;
+  $("btnConfirm").textContent = sh.last_find ? `Right target (${sh.last_find})` : "Right target";
+  $("btnForget").disabled = !!S.busy || !(sh.points && sh.points.length);
+  $("sheetInfo").textContent = !(sh.points && sh.points.length) ? "Sheet: not mapped yet (the first Find maps it)"
+    : `Sheet: mapped (${sh.points.length} of 20 targets measured, the rest from the grid)`;
+  const key = JSON.stringify([S.positions, S.paths]);
+  if (key !== lastKey) { lastKey = key; renderPositions(); renderPaths(); schedulePlan(); }
+  updateButtons();
+  if (S.settings) $("autoText").textContent = S.settings.auto_disconnect
+    ? `Auto-disconnect · ${fmt(S.settings.idle_minutes, S.settings.idle_minutes % 1 ? 1 : 0)} min` : "Auto-disconnect · off";
+  if (S.closed) gone("Disconnected", "The arm is parked and the controller has stopped. You can close this tab.");
+}
+function gone(title, text) { $("goneTitle").textContent = title; $("goneText").textContent = text; $("goneOverlay").classList.add("show"); }
+
+let lastCurrent = "", wasBusy = false;
+async function poll() {
+  try {
+    S = await api("/api/state"); failures = 0;
+    render();
+    const cur = JSON.stringify(S.current || null);
+    if (cur !== lastCurrent || (wasBusy && !S.busy)) { lastCurrent = cur; schedulePreview(); schedulePlan(); scheduleXyz(); if (!$("page-jobs").hidden) scheduleJobPlan(); }
+    wasBusy = !!S.busy;
+  } catch (e) {
+    if (++failures > 4) gone("Controller stopped", "The arm controller isn't running. Open the CCIT Arm Control app again to reconnect.");
+  }
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === name));
+  $("page-joint").hidden = name !== "joint";
+  $("page-xyz").hidden = name !== "xyz";
+  $("page-jobs").hidden = name !== "jobs";
+  $("page-targets").hidden = name !== "targets";
+  $("page-script").hidden = name !== "script";
+  $({ xyz: "slotXyz", jobs: "slotJobs", targets: "slotTargets" }[name] || "slotJoint").appendChild($("camCard"));  // one camera
+  $({ xyz: "sucSlotXyz", jobs: "slotJobs", targets: "slotTargets" }[name] || "sucSlotJoint").appendChild($("sucCard"));
+  $("cam").classList.toggle("clickable", name === "targets");
+  $("cam").title = name === "targets" ? "Click a point to put the camera over it" : "";
+  try { localStorage.setItem("ccit.tab", name); } catch (e) {}
+  if (name === "jobs") planJob();
+  if (name === "script") scOpen();
+  if (name === "xyz") { scheduleXyz(); drawFig(); loadWorkspace(); }
+}
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => showTab(t.dataset.tab));
+
+/* ---------- suction cup ---------- */
+$("btnPumpOn").onclick = () => act("/api/suction", { on: true });
+$("btnPumpOff").onclick = () => act("/api/suction", { on: false });
+function cupTouch(action) {
+  const d = parseFloat($("sucDepth").value);
+  if (!(d >= 1 && d <= 200)) { $("sucDepth").classList.add("bad"); return flash("Lower at most 1 to 200 mm."); }
+  $("sucDepth").classList.remove("bad");
+  act("/api/suction/touch", { action, depth: d });
+}
+$("btnPick").onclick = () => cupTouch("pick");
+$("btnPlace").onclick = () => cupTouch("place");
+$("btnTouch").onclick = () => cupTouch("touch");
+$("btnSucStop").onclick = () => act("/api/suction/stop", {});
+$("btnClawOpen").onclick = () => act("/api/claw", { closed: false });
+$("btnClawClose").onclick = () => act("/api/claw", { closed: true });
+function clawDown(action) {
+  const z = parseFloat($("clawZ").value);
+  if (isNaN(z)) { $("clawZ").classList.add("bad"); return flash("Type the Z to grip or release at, in mm."); }
+  $("clawZ").classList.remove("bad");
+  act("/api/claw/down", { action, z });
+}
+$("btnGrip").onclick = () => clawDown("grip");
+$("btnRelease").onclick = () => clawDown("release");
+$("btnClawStop").onclick = () => act("/api/suction/stop", {});
+$("btnClawTurn").onclick = () => {
+  const a = parseFloat($("clawTurnA").value);
+  if (!(a >= -90 && a <= 90)) { $("clawTurnA").classList.add("bad"); return flash("The wrist turns -90 to 90 degrees."); }
+  $("clawTurnA").classList.remove("bad");
+  act("/api/claw/turn", { angle: a });
+};
+$("btnGripCal").onclick = () => {
+  const g = S && S.settings && S.settings.claw_grip;
+  if (g && !confirm("Measure the grip centre again? (Cancel keeps the current one.)")) return;
+  act("/api/claw/gripcal", { action: "start" });
+};
+$("btnGripMark").onclick = () => act("/api/claw/gripcal", { action: "mark" });
+$("btnGripSet").onclick = () => {
+  const out = parseFloat($("gripOut").value || "0"), side = parseFloat($("gripSide").value || "0");
+  if (isNaN(out) || isNaN(side)) return flash("Type the centre's offsets in mm (0 for none).");
+  act("/api/claw/gripset", { out, side, sign: parseFloat($("gripSign").value) });
+};
+let gripSeen = "";
+$("btnGripCancel").onclick = () => act("/api/claw/gripcal", { action: "cancel" });
+$("btnClawTable").onclick = () => {
+  if (confirm("Are the claw's fingertips just touching the table (closed, not pressing)? This sets them to Z 0.")) act("/api/claw/table", {});
+};
+function renderSuction() {
+  const claw = S && S.tool === "gripper";
+  $("clawBox").hidden = !claw; $("sucBox").hidden = claw;
+  $("eeLabel").textContent = claw ? "Claw" : "Suction cup";
+  const cs = (S && S.connected && S.claw) || {};
+  $("clawChip").className = "chip lt " + (cs.state === "holding" ? "on" : cs.state === "moving" ? "warn" : "");
+  $("clawText").textContent = (cs.closed === true ? "Closed" : cs.closed === false ? "Open" : "Claw –")
+    + (cs.state === "holding" ? " · holding" : cs.state === "moving" ? " · moving" : "");
+  const dz = S && S.settings && S.settings.claw_dz;
+  $("clawTableHint").textContent = dz != null ? `measured: fingertips ${fmt(-dz, 1)} mm below the cup's tip` : "not measured yet: using the expected 15.5 mm below the cup's tip";
+  const busy0 = !S || !!S.busy, conn0 = S && S.connected;
+  for (const id of ["btnClawOpen", "btnClawClose", "btnGrip", "btnRelease", "btnClawTable", "btnClawTurn", "btnGripCal", "btnGripMark"]) $(id).disabled = busy0 || !conn0;
+  const gc = S && S.grip_cal, g = S && S.settings && S.settings.claw_grip;
+  $("btnGripMark").hidden = $("btnGripCancel").hidden = gc == null;
+  $("btnGripSet").disabled = busy0;
+  const gk = JSON.stringify(g || null);  // refill the boxes only when the saved value changes (not while typing)
+  if (gk !== gripSeen) {
+    gripSeen = gk;
+    $("gripOut").value = g ? g.offset[0] : 0; $("gripSide").value = g ? g.offset[1] : 0;
+    $("gripSign").value = g && g.sign < 0 ? "-1" : "1";
+  }
+  $("btnGripCal").hidden = gc != null;
+  $("gripHint").textContent = gc != null ? `${gc + 1} of 3: centre the claw over the mark (jog), then Mark`
+    : g ? `${fmt(Math.hypot(g.offset[0], g.offset[1]), 1)} mm off the wrist's axis` : "not measured: taken as on the wrist's axis";
+  $("btnClawStop").disabled = !(S && S.busy && /^(Grip|Release)$/.test(S.busy));
+  const su = (S && S.connected && S.suction) || {};
+  const p = su.pump;
+  $("pumpChip").className = "chip lt " + (p === "grabbing" ? "on" : p === "on" ? "warn" : "");
+  $("pumpText").textContent = p === "grabbing" ? "Pump on · holding" : p === "on" ? "Pump on" : p === "off" ? "Pump off" : "Pump –";
+  $("pumpChip").title = p === "on" ? "Running; the firmware's 'holding' flag is unreliable on this arm, so a held part may still show as 'on'" : "";
+  $("tipChip").className = "chip lt " + (su.switch ? "on" : "");
+  $("tipText").textContent = su.switch === true ? "Tip switch pressed" : su.switch === false ? "Tip switch released" : "Tip switch –";
+  const busy = !S || !!S.busy, conn = S && S.connected;
+  for (const id of ["btnPumpOn", "btnPumpOff", "btnPick", "btnPlace", "btnTouch"]) $(id).disabled = busy || !conn;
+  $("btnSucStop").disabled = !(S && S.busy && /^(Pick|Place|Touch)$/.test(S.busy));
+}
+
+/* ---------- XYZ control ---------- */
+let xyzTimer = null, xyzManual = false, xyzFilled = false, xyzPv = null;
+let WS = null, wsFor = null;  // valid cup positions (/api/workspace), fetched once per connection
+async function loadWorkspace() {
+  const key = S && S.connected ? JSON.stringify([S.info, S.limits && S.limits.envelope && S.limits.envelope.meta]) : null;
+  if (!key || key === wsFor) return;
+  wsFor = key;
+  try { WS = await (await fetch("/api/workspace")).json(); if (WS.error) WS = null; } catch (e) { WS = null; wsFor = null; }
+  drawFig();
+}
+const AX = ["X", "Y", "Z"];
+const xyzTargets = () => AX.map((k) => parseFloat($("x_" + k).value));
+function fillXyz(p) { AX.forEach((k, i) => $("x_" + k).value = fmt(p[i], 1)); xyzManual = false; scheduleXyz(); }
+function scheduleXyz() { clearTimeout(xyzTimer); xyzTimer = setTimeout(previewXyz, 140); }
+function showXyz(ok, text) { $("xyzPreview").className = "preview " + (ok ? "ok" : "bad"); $("xyzPreviewText").textContent = text; }
+async function previewXyz() {
+  if (!S || !S.connected) return;
+  const t = xyzTargets(), dur = $("xyzDuration").value;
+  AX.forEach((k, i) => $("x_" + k).classList.toggle("bad", isNaN(t[i])));
+  if (t.some(isNaN)) { xyzPv = null; drawFig(); showXyz(false, "Type a number for X, Y and Z."); return; }
+  try {
+    const { preview: p } = await api("/api/xyz/preview", { xyz: t, duration: dur === "" ? null : parseFloat(dur) });
+    xyzPv = p; drawFig();
+    const th = $("xyzTimeHint");
+    if (!p.ok) { showXyz(false, p.reason); th.textContent = ""; $("xyzDuration").classList.remove("bad"); return; }
+    const q = p.joints;
+    showXyz(true, `Reachable · base ${fmt(q[0])}°, shoulder ${fmt(q[1])}°, elbow ${fmt(q[2])}°` + (p.note ? ` · ${p.note}` : ""));
+    if (p.moves && !xyzManual && p.time_range && p.time_range[1] > 0) {
+      const v = shortest(p.time_range[0]);
+      if ($("xyzDuration").value !== v) { $("xyzDuration").value = v; return previewXyz(); }
+    }
+    if (!p.moves) { th.className = "hint"; th.textContent = "Already there"; }
+    else {
+      const how = p.mode === "together" ? "straight line" : "one joint at a time";
+      th.className = "hint " + (p.time_ok ? "ok" : "bad");
+      th.textContent = `${p.time_ok ? (xyzManual ? "OK" : "Shortest") : "Out of range"} · ${how} · allowed ${fmt(p.time_range[0], 2)}–${fmt(p.time_range[1], 1)} s`;
+    }
+    $("xyzDuration").classList.toggle("bad", p.moves && !p.time_ok);
+  } catch (e) { showXyz(false, e.message); }
+}
+async function moveXyz() {
+  const t = xyzTargets();
+  if (t.some(isNaN)) return flash("Type a number for X, Y and Z.");
+  if (!xyzManual) { clearTimeout(xyzTimer); await previewXyz(); }
+  if (xyzPv && !xyzPv.ok) return flash(xyzPv.reason);
+  const d = parseFloat($("xyzDuration").value);
+  if (xyzPv && xyzPv.moves && !(d > 0)) return flash("Move time must be a positive number of seconds.");
+  await act("/api/xyz/move", { xyz: t, duration: d > 0 ? d : 1 });
+}
+AX.forEach((k) => $("x_" + k).addEventListener("input", () => { xyzManual = false; scheduleXyz(); }));
+$("xyzDuration").addEventListener("input", () => { xyzManual = $("xyzDuration").value.trim() !== ""; scheduleXyz(); });
+$("btnXyzMove").onclick = moveXyz;
+$("btnXyzRead").onclick = () => S && S.arm && fillXyz(S.arm.tool);
+$("btnXyzHome").onclick = () => $("btnHome").click();
+$("btnXyzPark").onclick = () => $("btnPark").click();
+
+/* The picture: top view (X up, Y to the left: looking down, standing behind the arm) and the arm's plane. */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e); return e;
+}
+function arrow(g, x1, y1, x2, y2, color) {
+  el("line", { x1, y1, x2, y2, stroke: color, "stroke-width": 2 }, g);
+  const a = Math.atan2(y2 - y1, x2 - x1), h = 9;
+  el("path", { d: `M${x2},${y2} L${x2 - h * Math.cos(a - 0.4)},${y2 - h * Math.sin(a - 0.4)} L${x2 - h * Math.cos(a + 0.4)},${y2 - h * Math.sin(a + 0.4)} Z`, fill: color }, g);
+}
+function drawFig() {
+  const svg = $("xyzFig");
+  if ($("page-xyz").hidden) return;
+  svg.innerHTML = "";
+  const teal = "#12262A", sage = "#B8CACE", tg = "#1D6B3A", band = "#E5F1F7", muted = "#5E7378";
+  const lim = S && S.limits, R0 = lim ? lim.radius[0] : 90, R1 = lim ? lim.radius[1] : 330;
+  const now = S && S.arm, tgt = xyzPv && xyzPv.ok ? xyzPv.arm : null;
+  const typed = xyzTargets();
+
+  // ---- top view ----
+  const k = 0.5, O = [190, 296], T = (x, y) => [O[0] - y * k, O[1] - x * k];
+  const g = el("g", {}, svg);
+  el("text", { x: 10, y: 18, class: "t" }, g, "Top view, from above (standing behind the arm)");
+  const arc = (r) => { const [ax, ay] = T(0, r), [bx, by] = T(0, -r); return `M${ax},${ay} A${r * k},${r * k} 0 0 1 ${bx},${by}`; };
+  // valid cup positions at the typed target's height (else the arm's): annular sectors over the base's yaw range
+  const zSlice = !isNaN(typed[2]) ? typed[2] : now ? now.tool[2] : null;
+  const rowAt = (z) => {
+    if (!WS || z === null) return null;
+    let best = null;
+    for (const row of WS.rows) if (Math.abs(row[0] - z) <= WS.step / 2 + 1e-9 && (!best || Math.abs(row[0] - z) < Math.abs(best[0] - z))) best = row;
+    return best;
+  };
+  if (WS) {
+    const row = rowAt(zSlice), [y0, y1] = WS.yaw.map((d) => d * Math.PI / 180);
+    const P2 = (r, a) => T(r * Math.cos(a), r * Math.sin(a));
+    for (const [ra, rb] of row ? row[1] : []) {
+      const r0 = Math.max(ra, 0.01), big = (y1 - y0) > Math.PI ? 1 : 0;
+      const [ax, ay] = P2(rb, y0), [bx, by] = P2(rb, y1), [cx, cy] = P2(r0, y1), [dx, dy] = P2(r0, y0);
+      // y grows to the left on screen, so increasing yaw sweeps counter-clockwise: sweep flag 0
+      el("path", { d: `M${ax},${ay} A${rb * k},${rb * k} 0 ${big} 0 ${bx},${by} L${cx},${cy} A${r0 * k},${r0 * k} 0 ${big} 1 ${dx},${dy} Z`,
+        fill: "#D2FFC8", stroke: "#7CC46A", "stroke-width": 1 }, g);
+    }
+    el("text", { x: 10, y: 36 }, g, zSlice === null ? "" : row ? `green: where the cup may go at Z ${fmt(zSlice, 0)} mm` : `nowhere valid at Z ${fmt(zSlice, 0)} mm`);
+  }
+  for (const r of [100, 200, 300]) {
+    el("path", { d: arc(r), fill: "none", stroke: sage, "stroke-dasharray": "3 4" }, g);
+    const [tx, ty] = T(r, 0); el("text", { x: tx + 5, y: ty + 12 }, g, r);
+  }
+  arrow(g, ...O, ...T(350, 0), teal); arrow(g, ...O, ...T(0, 350), teal);
+  { const [x, y] = T(350, 0); el("text", { x: x + 8, y: y + 6, class: "ax" }, g, "X"); }
+  { const [x, y] = T(0, 350); el("text", { x: x - 2, y: y - 8, class: "ax" }, g, "Y"); }
+  el("circle", { cx: O[0], cy: O[1], r: 45 * k, fill: sage }, g);
+  el("circle", { cx: O[0], cy: O[1], r: 7, fill: "#fff", stroke: teal, "stroke-width": 2 }, g);
+  el("circle", { cx: O[0], cy: O[1], r: 2.5, fill: teal }, g);
+  el("text", { x: O[0] + 12, y: O[1] + 26, class: "ax" }, g, "Z");
+  el("text", { x: O[0] + 26, y: O[1] + 26 }, g, "up, toward you");
+  const camTop = (a) => {  // camera: offset radial / tangential from the cup, turning with the base
+    const yaw = Math.atan2(a.tool[1], a.tool[0]), [cr, ct] = a.camera_offset;
+    return [a.tool[0] + cr * Math.cos(yaw) - ct * Math.sin(yaw), a.tool[1] + cr * Math.sin(yaw) + ct * Math.cos(yaw), yaw];
+  };
+  const topArm = (a, color, dash) => {
+    const [px, py] = T(a.tool[0], a.tool[1]);
+    el("line", { x1: O[0], y1: O[1], x2: px, y2: py, stroke: color, "stroke-width": 5, "stroke-linecap": "round",
+      "stroke-dasharray": dash || "none", opacity: dash ? 0.9 : 1 }, g);
+    const [cx, cy, yaw] = camTop(a), [qx, qy] = T(cx, cy);
+    el("rect", { x: qx - 5, y: qy - 4, width: 10, height: 8, fill: "#D2FFC8", stroke: color, "stroke-width": 2,
+      transform: `rotate(${-yaw * 180 / Math.PI} ${qx} ${qy})` }, g);
+    el("circle", { cx: px, cy: py, r: 5, fill: "#fff", stroke: color, "stroke-width": 2.5 }, g);
+  };
+  if (tgt) topArm(tgt, tg, "6 5");
+  else if (!typed.some(isNaN)) { const [x, y] = T(typed[0], typed[1]); el("path", { d: `M${x - 6},${y - 6} L${x + 6},${y + 6} M${x - 6},${y + 6} L${x + 6},${y - 6}`, stroke: "#B3261E", "stroke-width": 2.5 }, g); }
+  if (now) topArm(now, teal);
+  if (now) el("text", { x: 10, y: 334 }, g, `now  X ${fmt(now.tool[0])}  Y ${fmt(now.tool[1])}  Z ${fmt(now.tool[2])}  base ${fmt(now.yaw)}°`);
+
+  // ---- side view: the arm's plane (horizontal: out from the base axis; equals X when the base is at 0°) ----
+  const k2 = 0.78, P = [452, 290], V = (r, z) => [P[0] + r * k2, P[1] - z * k2];
+  const h = el("g", {}, svg);
+  el("text", { x: 755, y: 18, class: "t", "text-anchor": "end" }, h, "Side view, in the arm's plane");
+  el("line", { x1: 392, y1: P[1], x2: 752, y2: P[1], stroke: sage, "stroke-width": 3 }, h);
+  el("text", { x: 755, y: P[1] + 16, "text-anchor": "end" }, h, "table");
+  if (lim && lim.z_floor !== undefined) {
+    const [, yf] = V(0, lim.z_floor);
+    if (Math.abs(yf - P[1]) > 2) el("line", { x1: 392, y1: yf, x2: 752, y2: yf, stroke: "#B3261E", "stroke-dasharray": "4 4", opacity: 0.5 }, h);
+  }
+  if (WS) {  // valid cup positions in the arm's plane: one rect per run of valid cells
+    let d = "";
+    for (const [z, ivs] of WS.rows) for (const [ra, rb] of ivs) {
+      const [x0, yt] = V(ra, z + WS.step / 2), [x1, yb] = V(rb, z - WS.step / 2);
+      d += `M${x0.toFixed(1)},${yt.toFixed(1)}H${x1.toFixed(1)}V${yb.toFixed(1)}H${x0.toFixed(1)}Z`;
+    }
+    el("path", { d, fill: "#D2FFC8", stroke: "none" }, h);
+    const zs = !isNaN(typed[2]) ? typed[2] : now ? now.tool[2] : null;
+    if (zs !== null) { const [, y] = V(0, zs); el("line", { x1: P[0], y1: y, x2: 752, y2: y, stroke: "#7CC46A", "stroke-dasharray": "2 4" }, h); }
+  }
+  for (const z of [100, 200, 300]) { const [, y] = V(0, z); el("text", { x: V(-38, 0)[0] - 6, y: y + 4, "text-anchor": "end" }, h, z); el("line", { x1: P[0] - 4, y1: y, x2: P[0] + 4, y2: y, stroke: muted }, h); }
+  for (const r of [100, 200, 300]) { const [x] = V(r, 0); el("text", { x: x - 10, y: P[1] + 16 }, h, r); }
+  const bt = now ? now.base_top : 106;
+  { const [x0, y0] = V(-38, bt), [x1] = V(38, 0); el("rect", { x: x0, y: y0, width: x1 - x0, height: P[1] - y0, rx: 6, fill: sage }, h); }
+  arrow(h, ...P, ...V(0, 330), teal); arrow(h, ...P, ...V(375, 0), teal);
+  { const [x, y] = V(0, 330); el("text", { x: x + 8, y: y + 6, class: "ax" }, h, "Z"); }
+  { const [x, y] = V(375, 0); el("text", { x: x - 6, y: y - 10, class: "ax" }, h, "X"); el("text", { x: x - 150, y: y - 10 }, h, "out along the arm ="); }
+  const sideArm = (a, color, dash) => {
+    const pts = [[0, a.base_top], ...a.chain].map(([r, z]) => V(r, z));
+    el("polyline", { points: pts.slice(0, 5).map((p) => p.join(",")).join(" "), fill: "none", stroke: color, "stroke-width": 6,
+      "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": dash || "none", opacity: dash ? 0.9 : 1 }, h);
+    el("line", { x1: pts[4][0], y1: pts[4][1], x2: pts[5][0], y2: pts[5][1], stroke: color, "stroke-width": 4, "stroke-dasharray": dash || "none" }, h);
+    for (const p of pts.slice(1, 4)) el("circle", { cx: p[0], cy: p[1], r: 4.5, fill: "#fff", stroke: color, "stroke-width": 2 }, h);
+    const [cx, cy] = V(...a.camera);
+    el("rect", { x: cx - 7, y: cy - 5, width: 14, height: 10, fill: "#D2FFC8", stroke: color, "stroke-width": 2 }, h);
+    el("line", { x1: pts[4][0], y1: pts[4][1], x2: cx, y2: cy, stroke: color, "stroke-width": 2, "stroke-dasharray": dash || "none" }, h);
+    el("circle", { cx: pts[5][0], cy: pts[5][1], r: 4, fill: color }, h);
+  };
+  if (tgt) sideArm(tgt, tg, "7 5");
+  if (now) sideArm(now, teal);
+  if (tgt) el("text", { x: 390, y: 334, class: "tg" }, h, `target  X ${fmt(typed[0])}  Y ${fmt(typed[1])}  Z ${fmt(typed[2])}  base ${fmt(tgt.yaw)}°`);
+}
+
+/* ---------- jobs ---------- */
+let job = [], jobPlan = [], jobTimer = null, jobsSeen = "";
+const MOVING = ["target", "camera", "camera_xy", "pick", "place", "grip", "release", "vial", "sweep", "lidat", "place_at", "z", "xyz", "position", "home", "park", "lift"];
+const SPEED_NAMES = { gentle: "Gentle", normal: "Normal", fast: "Fast", max: "Maximum" };
+const speedOptions = (sel) => `<option value="">Settings speed</option>` +
+  Object.entries(SPEED_NAMES).map(([k, n]) => `<option value="${k}"${k === sel ? " selected" : ""}>${n}</option>`).join("");
+$("jSpeed").innerHTML = speedOptions("");
+function jobOpChanged() {
+  const op = $("jobOp").value;
+  document.querySelectorAll("#jobAdder [data-for]").forEach((e) => e.hidden = !e.dataset.for.split(" ").includes(op));
+  swKind();
+}
+$("jobOp").onchange = jobOpChanged; jobOpChanged();
+function stepFromAdder() {
+  const op = $("jobOp").value, num = (id) => { const v = $(id).value.trim(); return v === "" ? NaN : parseFloat(v); };
+  if (op === "camera_xy") { const [x, y, z] = ["jCx", "jCy", "jCz"].map(num); if ([x, y, z].some(isNaN)) throw new Error("Type X, Y and the cup's Z in mm."); return { op, x, y, z }; }
+  if (op === "sweep") {
+    const path = $("jSwPath").value;
+    if (!path) throw new Error("Save a path first (Joint control: Paths), to sweep along.");
+    if ($("jSwKind").value === "color") {
+      const z = num("jSwZ");
+      if ($("jSwGrab").checked && isNaN(z)) throw new Error("Type the Z to grip at, in mm.");
+      return { op, path, color: $("jSwColor").value, grip_z: isNaN(z) ? 30 : z, grab: $("jSwGrab").checked };
+    }
+    let l = $("jSwLabel").value.trim();
+    if (!l) throw new Error("Type the target to sweep for (a sheet target like C3, or a taught one).");
+    const custom = (S.custom_targets || []).find((t) => t.name.toLowerCase() === l.toLowerCase());
+    return { op, path, label: custom ? custom.name : l.toUpperCase() };
+  }
+  if (op === "place_at") {
+    let l = $("jLabel").value.trim();
+    if (!l) throw new Error("Type the target to put the vial on.");
+    const custom = (S.custom_targets || []).find((t) => t.name.toLowerCase() === l.toLowerCase());
+    const z = num("jPz"), tz = num("jPtz");
+    if (isNaN(z)) throw new Error("Type the Z to open the claw at, in mm.");
+    if ($("jPtz").value.trim() && isNaN(tz)) throw new Error("Travel Z: a number in mm, or empty to keep the height.");
+    return { op, at: custom ? custom.name : l.toUpperCase(), z, travel_z: isNaN(tz) ? null : tz };
+  }
+  if (op === "lidatw") {
+    const a = num("jVWrist");
+    if (!(a >= -90 && a <= 90)) throw new Error("Claw angle: -90 to 90 degrees.");
+    $("jobOp").value = "lidat";  // the same step, with a wrist angle
+    try { return { ...stepFromAdder(), wrist: a }; } finally { $("jobOp").value = "lidatw"; }
+  }
+  if (op === "vial" || op === "lidat") {
+    let l = $("jLabel").value.trim();
+    if (!l) throw new Error(op === "vial" ? "Type the target to look near (a sheet target like C3, or a taught one)." : "Type the target the vial stands on.");
+    const custom = (S.custom_targets || []).find((t) => t.name.toLowerCase() === l.toLowerCase());
+    l = custom ? custom.name : l.toUpperCase();
+    const z = num("jVz");
+    if (isNaN(z)) throw new Error("Type the Z to grip at, in mm.");
+    return { op, [op === "vial" ? "near" : "at"]: l, color: $("jVColor").value, grip_z: z, grab: $("jVGrab").checked };
+  }
+  if (op === "target" || op === "camera") {
+    let l = $("jLabel").value.trim(), z = $("jTz").value.trim();
+    const custom = (S.custom_targets || []).find((t) => t.name.toLowerCase() === l.toLowerCase());
+    if (custom) l = custom.name;
+    else if (/^[A-Da-d][1-5]$/.test(l)) l = l.toUpperCase();
+    else throw new Error("Type a sheet target (A1 to D5) or a taught target's label.");
+    if (op === "camera") {
+      const cz = $("jCamZ").value.trim();
+      if (cz !== "" && isNaN(parseFloat(cz))) throw new Error("Cup Z: a number in mm, or empty to stay at the search height.");
+      return { op, label: l, z: cz === "" ? null : parseFloat(cz) };
+    }
+    if (z !== "" && isNaN(parseFloat(z))) throw new Error("Z: a number in mm, or empty to keep the current Z.");
+    return { op, label: l, z: z === "" ? null : parseFloat(z) };
+  }
+  if (op === "pick" || op === "place") { const d = num("jDepth"); if (!(d >= 1 && d <= 200)) throw new Error("Feel down at most 1 to 200 mm."); return { op, depth: d }; }
+  if (op === "z") { const z = num("jZ"); if (isNaN(z)) throw new Error("Type Z in mm."); return { op, z }; }
+  if (op === "xyz") { const [x, y, z] = ["jX", "jY", "jXz"].map(num); if ([x, y, z].some(isNaN)) throw new Error("Type X, Y and Z in mm."); return { op, x, y, z }; }
+  if (op === "position") { const n = $("jPos").value; if (!n) throw new Error("Save a position first."); return { op, name: n }; }
+  if (op === "wait") { const t = num("jWait"); if (!(t >= 0)) throw new Error("Wait: seconds."); return { op, seconds: t }; }
+  if (op === "pumpon" || op === "pumpoff") return { op: "pump", on: op === "pumpon" };
+  if (op === "clawopen" || op === "clawclose") return { op: "claw", closed: op === "clawclose" };
+  if (op === "grip" || op === "release") { const z = num("jGz"); if (isNaN(z)) throw new Error("Type the Z to grip or release at, in mm."); return { op, z }; }
+  if (op === "wrist") { const a = num("jWristA"); if (!(a >= -90 && a <= 90)) throw new Error("Wrist: -90 to 90 degrees."); return { op, angle: a }; }
+  if (op === "gate") return { op, message: $("jGate").value.trim() };
+  if (op === "repeat") { const n = num("jTimes"); if (!(n >= 1 && n <= 10000 && Number.isInteger(n))) throw new Error("Repeat: a whole number of times, 1 to 10000."); return { op, times: n }; }
+  if (op === "end") return { op };
+  return { op };
+}
+/* Editing a step: its row's ✎ loads it into the fields above; the Add button then updates it in place. */
+let editK = null;
+function stepToAdder(st) {
+  const set = (id, v) => { $(id).value = v === null || v === undefined ? "" : String(v); };
+  $("jobOp").value = st.op === "pump" ? (st.on ? "pumpon" : "pumpoff") : st.op === "claw" ? (st.closed ? "clawclose" : "clawopen") : st.op;
+  if (st.op === "grip" || st.op === "release") set("jGz", st.z);
+  if (st.op === "wrist") set("jWristA", st.angle);
+  if (st.op === "sweep") {
+    $("jSwPath").value = st.path; $("jSwKind").value = st.color ? "color" : "label";
+    if (st.color) { $("jSwColor").value = st.color; set("jSwZ", st.grip_z); $("jSwGrab").checked = !!st.grab; } else set("jSwLabel", st.label);
+    swKind();
+  }
+  if (st.op === "place_at") { set("jLabel", st.at); set("jPz", st.z); set("jPtz", st.travel_z); }
+  if (st.op === "lidat" && st.wrist != null) { $("jobOp").value = "lidatw"; set("jVWrist", st.wrist); }
+  if (st.op === "lidat") { set("jLabel", st.at); $("jVColor").value = st.color; set("jVz", st.grip_z); $("jVGrab").checked = st.grab !== false; }
+  if (st.op === "vial") { set("jLabel", st.near); $("jVColor").value = st.color; set("jVz", st.grip_z); $("jVGrab").checked = st.grab !== false; }
+  if (st.op === "target") { set("jLabel", st.label); set("jTz", st.z); }
+  else if (st.op === "camera") { set("jLabel", st.label); set("jCamZ", st.z); }
+  else if (st.op === "camera_xy") { set("jCx", st.x); set("jCy", st.y); set("jCz", st.z); }
+  else if (st.op === "pick" || st.op === "place") set("jDepth", st.depth);
+  else if (st.op === "z") set("jZ", st.z);
+  else if (st.op === "xyz") { set("jX", st.x); set("jY", st.y); set("jXz", st.z); }
+  else if (st.op === "position") set("jPos", st.name);
+  else if (st.op === "wait") set("jWait", st.seconds);
+  else if (st.op === "gate") set("jGate", st.message);
+  else if (st.op === "repeat") set("jTimes", st.times);
+  $("jSpeed").value = st.speed || "";
+  jobOpChanged();
+}
+function editLabels() {
+  $("btnJobAdd").textContent = `Update step ${editK + 1}`;
+  $("jobEditHint").textContent = `Editing step ${editK + 1}: change it above (it can become any kind of step), then Update step ${editK + 1}. Esc or Cancel leaves it as it was.`;
+}
+function startEdit(k) {
+  editK = k;
+  stepToAdder(job[k]);
+  editLabels();
+  $("btnJobAdd").classList.add("primary");
+  $("btnJobEditCancel").hidden = false;
+  $("jobEditHint").hidden = false;
+  renderJob();
+  $("jobAdder").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function endEdit() {
+  if (editK === null) return;
+  editK = null;
+  $("btnJobAdd").textContent = "Add step";
+  $("btnJobAdd").classList.remove("primary");
+  $("btnJobEditCancel").hidden = true;
+  $("jobEditHint").hidden = true;
+  renderJob();
+}
+$("btnJobEditCancel").onclick = endEdit;
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && editK !== null && !document.querySelector(".overlay.show")) endEdit();
+});
+$("btnJobAdd").onclick = () => {
+  try {
+    const st = stepFromAdder();
+    if (MOVING.includes(st.op) && $("jSpeed").value) st.speed = $("jSpeed").value;
+    if (editK !== null && editK < job.length) {
+      const k = editK;
+      job[k] = st;
+      endEdit();
+      flash(`Step ${k + 1} updated.`, "ok");
+    } else job.push(st);
+    planJob();
+  } catch (e) { flash(e.message); }
+};
+const jobTogether = () => $("jobMode").querySelector(".on").dataset.v === "1";
+function setJobTogether(on) {
+  $("jobMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", (b.dataset.v === "1") === !!on));
+  $("jobModeHint").textContent = on ? "The cup travels in a straight line (one joint at a time only where the line isn't allowed)."
+    : "Every move turns one joint after another: the cup's path bends, but each joint moves smoothly on its own.";
+}
+$("jobMode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setJobTogether(b.dataset.v === "1"); });
+function scheduleJobPlan() { clearTimeout(jobTimer); jobTimer = setTimeout(planJob, 150); }
+async function planJob() {
+  if (!S || !S.connected || !job.length) { jobPlan = []; return renderJob(); }
+  try { jobPlan = (await api("/api/job/plan", { steps: job })).plan; } catch (e) { jobPlan = []; }
+  renderJob();
+}
+function renderJob() {
+  const tbl = $("jobTable");
+  if (!job.length) tbl.innerHTML = `<tr><td><div class="empty">No steps yet. Choose a step above and add it, e.g. Cup over target C4 at Z 60, Pick up, Move to Z 140, Cup over target B1 (Z kept), Place down, Go home.</div></td></tr>`;
+  let depth = 0;
+  if (job.length) tbl.innerHTML = `<tr><th>#</th><th>Step</th><th>Speed</th><th class="num">Ends at (x, y, z)</th><th></th></tr>` + job.map((st, k) => {
+    const p = jobPlan[k] || {}, err = p.error;
+    if (st.op === "end") depth = Math.max(0, depth - 1);
+    const indent = depth * 22, loopMark = st.op === "repeat" || st.op === "end";
+    if (st.op === "repeat") depth++;
+    const sp = MOVING.includes(st.op) ? `<select class="field small" data-speed style="width:136px; padding:4px 8px; font-size:13px">${speedOptions(st.speed || "")}</select>` : `<span class="hint">–</span>`;
+    const end = p.end && ["target", "camera", "camera_xy", "z", "xyz", "position", "home", "park", "grip", "release", "vial", "sweep", "lidat", "place_at", "lift"].includes(st.op) ? p.end.map((v) => fmt(v, 0)).join(", ") : "";
+    return `<tr class="${err ? "badrow" : ""}${k === editK ? " editrow" : ""}" data-k="${k}"><td class="mono">${k + 1}</td><td style="padding-left:${indent + 12}px${loopMark ? "; font-weight:500; color:var(--teal)" : ""}">${loopMark ? "↻ " : ""}${esc((p.desc || st.op).split(" · ")[0])}</td><td>${loopMark ? "" : sp}</td><td class="num mono">${end}</td>
+      <td class="acts"><button class="btn small ghost" data-edit title="Edit this step">✎</button><button class="btn small ghost" data-up title="Move up">↑</button><button class="btn small ghost" data-down title="Move down">↓</button>
+        <button class="btn small danger" data-rm title="Remove">✕</button></td></tr>` + (err ? `<tr class="badrow"><td></td><td colspan="4" class="err">${esc(err)}</td></tr>` : "");
+  }).join("");
+  const bad = jobPlan.filter((p) => p && p.error).length;
+  $("jobTotal").className = "total" + (bad ? " bad" : "");
+  $("jobTotal").textContent = job.length ? `${job.length} steps` + (bad ? ` · ${bad} can't run as set` : " · all checked") : "";
+  updateJobButtons();
+}
+$("jobTable").addEventListener("change", (e) => {
+  const sel = e.target.closest("[data-speed]"), tr = e.target.closest("tr[data-k]"); if (!sel || !tr) return;
+  const st = job[+tr.dataset.k];
+  if (sel.value) st.speed = sel.value; else delete st.speed;
+});
+$("jobTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-k]"); if (!tr) return;
+  const k = +tr.dataset.k;
+  if (e.target.closest("[data-edit]")) return k === editK ? endEdit() : startEdit(k);
+  const follow = (a, b) => { if (editK === a) editK = b; else if (editK === b) editK = a; };  // the edit stays on its step
+  if (e.target.closest("[data-up]") && k > 0) { [job[k - 1], job[k]] = [job[k], job[k - 1]]; follow(k, k - 1); }
+  else if (e.target.closest("[data-down]") && k < job.length - 1) { [job[k + 1], job[k]] = [job[k], job[k + 1]]; follow(k, k + 1); }
+  else if (e.target.closest("[data-rm]")) {
+    job.splice(k, 1);
+    if (editK === k) endEdit(); else if (editK !== null && editK > k) editK--;
+  }
+  else return;
+  if (editK !== null) editLabels();
+  planJob();
+});
+$("btnJobClear").onclick = () => { if (job.length && confirm("Remove every step from the job?")) { endEdit(); job = []; planJob(); } };
+$("btnJobRun").onclick = async () => {
+  if (!job.length) return flash("Add steps to the job first.");
+  await planJob();
+  const bad = jobPlan.findIndex((p) => p && p.error);
+  if (bad >= 0) return flash(`Step ${bad + 1} can't run: ${jobPlan[bad].error}`);
+  act("/api/job/run", { steps: job, name: $("jobName").value.trim() || "Job", together: jobTogether() });
+};
+$("btnJobStop").onclick = () => act("/api/job/stop", {});
+$("btnJobSave").onclick = () => {
+  const n = $("jobName").value.trim();
+  if (!n) return flash("Type a name for the job first.");
+  if (!job.length) return flash("The job is empty: add steps before saving it.");
+  if (S.jobs && S.jobs[n] && !confirm(`Replace the saved job '${n}'?`)) return;
+  act("/api/jobs/save", { name: n, steps: job, together: jobTogether() });
+};
+function renderJobs() {
+  const J = (S && S.jobs) || {}, names = Object.keys(J), tbl = $("jobsTable");
+  const key = JSON.stringify(J); if (key === jobsSeen) return; jobsSeen = key;
+  if (!names.length) { tbl.innerHTML = `<tr><td><div class="empty">No saved jobs yet. Build a job above, name it, and save.</div></td></tr>`; return; }
+  tbl.innerHTML = `<tr><th>Name</th><th class="num">Steps</th><th>Joints</th><th></th></tr>` + names.map((n) => `<tr data-n="${esc(n)}"><td>${esc(n)}</td><td class="num">${J[n].steps.length}</td><td class="hint">${J[n].together ? "all together" : "one at a time"}</td>
+    <td class="acts"><button class="btn small primary" data-run>Run</button><button class="btn small ghost" data-load>Load</button>
+      <button class="btn small danger" data-del>Delete</button></td></tr>`).join("");
+}
+$("jobsTable").addEventListener("click", async (e) => {
+  const tr = e.target.closest("tr[data-n]"); if (!tr) return;
+  const n = tr.dataset.n;
+  $("jobName").value = n;
+  if (e.target.closest("[data-load]")) { endEdit(); job = S.jobs[n].steps.map((s) => ({ ...s })); setJobTogether(S.jobs[n].together); await planJob(); flash(`Loaded job '${n}'.`, "ok"); }
+  else if (e.target.closest("[data-run]")) { endEdit(); job = S.jobs[n].steps.map((s) => ({ ...s })); setJobTogether(S.jobs[n].together); $("btnJobRun").click(); }
+  else if (e.target.closest("[data-del]")) { if (confirm(`Delete the saved job '${n}'?`)) act("/api/jobs/delete", { name: n }); }
+});
+function updateJobButtons() {
+  const busy = !S || !!S.busy, conn = S && S.connected;
+  $("btnJobRun").disabled = busy || !conn || !job.length;
+  $("btnJobStop").disabled = !(S && S.busy && /^(Job|Calibration)/.test(S.busy));
+  if (S && S.job_waiting) $("btnJobStop").disabled = false;
+  $("btnCal").disabled = busy || !conn || !(S.camera && S.camera.connected);
+  $("btnCalStop").disabled = $("btnJobStop").disabled;
+}
+function swKind() {  // the sweep step: a target name, or a lid colour (+ grab at Z)
+  const lid = $("jSwKind").value === "color", shown = $("jobOp").value === "sweep";
+  $("jSwLabel").hidden = !shown || lid;
+  for (const id of ["jSwColor", "jSwGrabL", "jSwZ"]) $(id).hidden = !shown || !lid;
+}
+$("jSwKind").onchange = swKind;
+function fillPathSelect(sel) {
+  const keep = sel.value, names = Object.keys((S && S.paths) || {});
+  const opts = names.map((n) => `<option>${esc(n)}</option>`).join("");
+  if (sel.dataset.opts !== opts) { sel.innerHTML = opts || `<option value="">No saved paths</option>`; sel.dataset.opts = opts; if (names.includes(keep)) sel.value = keep; }
+}
+function renderJobsTab() {
+  fillPathSelect($("jSwPath")); fillPathSelect($("ctSwPath"));
+  const dl = (S && S.custom_targets || []).map((t) => `<option value="${esc(t.name)}">`).join("");
+  if ($("jTargets").dataset.v !== dl) { $("jTargets").innerHTML = dl; $("jTargets").dataset.v = dl; }
+  const sel = $("jPos"), keep = sel.value, names = Object.keys((S && S.positions) || {});
+  const opts = names.map((n) => `<option>${esc(n)}</option>`).join("");
+  if (sel.dataset.opts !== opts) { sel.innerHTML = opts || `<option value="">No saved positions</option>`; sel.dataset.opts = opts; if (names.includes(keep)) sel.value = keep; }
+  const tool = (S && S.tool) || "suction";
+  if ($("jobOp").dataset.tool !== tool) {  // only the fitted tool's grip steps on offer; re-check the job for it
+    $("jobOp").dataset.tool = tool;
+    for (const o of $("jobOp").options) if (o.dataset.tool) o.hidden = o.disabled = o.dataset.tool !== tool;
+    if ($("jobOp").selectedOptions[0].disabled) { $("jobOp").value = "target"; jobOpChanged(); }
+    if (job.length) planJob();
+  }
+  renderJobs(); renderCal(); updateJobButtons();
+}
+
+
+/* ---------- jogging: click to nudge, hold to keep going ---------- */
+let jogHeld = null, jogRefill = null;  // jogRefill: the arm's pose (JSON) when the last jog was sent
+for (const id of ["jogStepJ", "jogStepX", "jogStepT"]) $(id).addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $(id).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+});
+const jogStep = (kind, seg) => parseFloat($(seg || (kind === "joint" ? "jogStepJ" : "jogStepX")).querySelector(".on").dataset.v);
+async function jogOnce(b) {
+  const kind = b.dataset.jog, d = jogStep(kind, b.dataset.seg) * +b.dataset.dir;
+  const from = JSON.stringify([S && S.current, S && S.wrist]);
+  try { await api("/api/jog", { kind, axis: +b.dataset.axis, delta: d }); jogRefill = from; return true; }
+  catch (e) { if (!/busy/i.test(e.message)) { flash(e.message); return false; } return true; }
+}
+document.addEventListener("pointerdown", async (e) => {
+  const b = e.target.closest("[data-jog]"); if (!b || b.disabled || e.button !== 0) return;
+  e.preventDefault();
+  const me = {}; jogHeld = me;
+  if (!(await jogOnce(b))) { jogHeld = null; return; }
+  await new Promise((r) => setTimeout(r, 450));       // a click is one nudge; holding repeats
+  while (jogHeld === me) {
+    await poll();
+    if (S && !S.busy && !(await jogOnce(b))) break;
+    await new Promise((r) => setTimeout(r, 120));
+  }
+});
+for (const ev of ["pointerup", "pointercancel", "blur"]) window.addEventListener(ev, () => { jogHeld = null; });
+function renderJog() {
+  const off = !S || !S.connected || (!!S.busy && S.busy !== "Jog");
+  document.querySelectorAll("[data-jog]").forEach((b) => b.disabled = off);
+  // The form follows the arm once the jog has landed, so Move doesn't jump back.
+  if (jogRefill && S && !S.busy && S.current && JSON.stringify([S.current, S.wrist]) !== jogRefill) {
+    jogRefill = null;
+    fillTargets(S.current, S.wrist);
+    if (S.arm) fillXyz(S.arm.tool);
+  }
+}
+
+/* ---------- custom targets ---------- */
+let lidArmed = false;  // the next click on the camera picture teaches a lid colour instead of centring
+function armLid(on) {
+  lidArmed = on;
+  $("lidArmed").hidden = !on;
+  $("lidArmedColor").textContent = $("lidColor").selectedOptions[0].textContent.toLowerCase();
+  $("btnLidClick").textContent = on ? "Cancel" : "Click a lid";
+  $("btnLidClick").classList.toggle("primary", !on);
+  $("cam").title = on ? "Click the middle of a lid" : "Click a point to put the camera over it";
+}
+$("btnLidClick").onclick = () => armLid(!lidArmed);
+$("lidColor").onchange = () => { if (lidArmed) armLid(true); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lidArmed) armLid(false); });
+const lidZ = () => { const z = parseFloat($("lidZ").value); return isNaN(z) ? 42 : z; };
+$("btnLidTest").onclick = () => act("/api/lids/test", { color: $("lidColor").value, lid_z: lidZ() });
+$("cam").addEventListener("click", (e) => {
+  if ($("page-targets").hidden || !S || !S.connected || S.busy) return;
+  const img = $("camImg"); if (img.hidden || !img.naturalWidth) return;
+  const r = img.getBoundingClientRect(), W = img.naturalWidth, H = img.naturalHeight;
+  const k = Math.min(r.width / W, r.height / H), ox = r.left + (r.width - W * k) / 2, oy = r.top + (r.height - H * k) / 2;
+  const u = (e.clientX - ox) / k - 0.5, v = (e.clientY - oy) / k - 0.5;  // pixel-index coordinates
+  if (u < 0 || v < 0 || u > W - 1 || v > H - 1) return;
+  if (lidArmed) { armLid(false); return act("/api/lids/train", { color: $("lidColor").value, u, v, lid_z: lidZ() }); }
+  act("/api/camera/click", { u, v });
+});
+let lidSeen = "";
+function renderLids() {
+  const L = (S && S.lids) || [], key = JSON.stringify(L);
+  const busy = !S || !!S.busy, ok = S && S.connected && S.camera && S.camera.connected;
+  $("btnLidClick").disabled = (busy || !ok) && !lidArmed; $("btnLidTest").disabled = busy || !ok;
+  const LL = S && S.lid_learning;
+  if (LL) {
+    const n = Object.entries(LL.lids || {}).map(([c, k]) => `${c} ${k}`).join(", ");
+    const pr = Object.keys(LL.priors || {}).length;
+    $("lidLearn").textContent = n || LL.gain_n ? `Learning from use: lids seen ${n || "none"}` +
+      (LL.gain_n ? ` · moves ×${fmt(1 / LL.gain, 2)} (from ${LL.gain_n})` : "") + (pr ? ` · vial spots for ${pr} target${pr > 1 ? "s" : ""}` : "")
+      : "Learning from use: nothing yet (every lid the arm centres on teaches it a little)";
+  }
+  $("btnLidLearnReset").disabled = busy;
+  if (key === lidSeen) return; lidSeen = key;
+  $("lidTable").innerHTML = `<tr><th></th><th>Colour</th><th>Taught from</th><th class="num">Lid size</th><th></th></tr>` + L.map((c) => {
+    const sw = c.swatch_bgr ? `rgb(${c.swatch_bgr[2]},${c.swatch_bgr[1]},${c.swatch_bgr[0]})` : "transparent";
+    const d = c.diameters_mm || [];
+    const size = d.length ? `${fmt(Math.min(...d), 0)}${d.length > 1 && Math.max(...d) - Math.min(...d) >= 1 ? "–" + fmt(Math.max(...d), 0) : ""} mm` : "–";
+    return `<tr data-c="${c.color}"><td><span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:${sw};border:1px solid var(--sage)"></span></td>
+      <td><b>${c.color[0].toUpperCase() + c.color.slice(1)}</b></td>
+      <td class="hint">${c.taught ? `${c.clicks} lid${c.clicks !== 1 ? "s" : ""} · ${esc(c.when)}` : "not taught: first guess"}</td>
+      <td class="num mono">${size}</td>
+      <td class="acts">${c.taught ? `<button class="btn small danger" data-forget>Forget</button>` : ""}</td></tr>`;
+  }).join("");
+}
+$("btnLidLearnReset").onclick = () => {
+  if (confirm("Forget what the lid steps have learned from use (colours seen, move gain, where vials stand)?")) act("/api/lids/learning_reset", {});
+};
+$("lidTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-c]"); if (!tr || !e.target.closest("[data-forget]")) return;
+  if (confirm(`Forget what was taught for ${tr.dataset.c} lids?`)) act("/api/lids/forget", { color: tr.dataset.c });
+});
+$("btnCtTeach").onclick = () => {
+  const n = $("ctName").value.trim();
+  if (!n) { $("ctName").classList.add("bad"); return flash("Type the target's label first."); }
+  $("ctName").classList.remove("bad");
+  const exists = (S.custom_targets || []).some((t) => t.name.toLowerCase() === n.toLowerCase());
+  if (exists && !confirm(`Replace the taught target '${n}' with the mark under the crosshair now?`)) return;
+  act("/api/custom/teach", { name: n });
+};
+let ctSeen = "";
+function renderTargets() {
+  renderLids();
+  const T = (S && S.custom_targets) || [], key = JSON.stringify(T);
+  const busy = !S || !!S.busy, ok = S && S.connected && S.camera && S.camera.connected;
+  $("btnCtTeach").disabled = busy || !ok;
+  document.querySelectorAll("#ctTable [data-go]").forEach((b) => b.disabled = busy || !ok);
+  if (key === ctSeen) return; ctSeen = key;
+  const tbl = $("ctTable");
+  if (!T.length) { tbl.innerHTML = `<tr><td><div class="empty">No targets taught yet.</div></td></tr>`; return; }
+  tbl.innerHTML = `<tr><th></th><th>Label</th><th class="num">X, Y mm</th><th class="num">Camera Z</th><th>Taught</th><th></th></tr>` + T.map((t) =>
+    `<tr data-n="${esc(t.name)}"><td><img class="thumb" src="/api/custom/img/${encodeURIComponent(t.template)}?t=${encodeURIComponent(t.taught)}" alt=""></td>
+      <td><b>${esc(t.name)}</b></td><td class="num mono">${fmt(t.xy[0])}, ${fmt(t.xy[1])}</td><td class="num mono">${fmt(t.z, 0)}</td>
+      <td class="hint">${esc(t.taught)}</td>
+      <td class="acts"><button class="btn small" data-go="camera">Camera</button><button class="btn small primary" data-go="cup">Cup</button>
+        <button class="btn small danger" data-del>Delete</button></td></tr>`).join("");
+  renderTargetsButtons();
+}
+$("btnCtSweep").onclick = () => {
+  const path = $("ctSwPath").value, l = $("ctSwLabel").value.trim();
+  if (!path) return flash("Save a path first (Joint control: Paths), to sweep along.");
+  if (!l) { $("ctSwLabel").classList.add("bad"); return flash("Type the target to sweep for."); }
+  $("ctSwLabel").classList.remove("bad");
+  act("/api/sweep", { path, label: l });
+};
+function renderTargetsButtons() {
+  const busy = !S || !!S.busy, ok = S && S.connected && S.camera && S.camera.connected;
+  $("btnCtSweep").disabled = busy || !ok;
+  document.querySelectorAll("#ctTable [data-go]").forEach((b) => b.disabled = busy || !ok);
+}
+$("ctTable").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-n]"); if (!tr) return;
+  const n = tr.dataset.n, go = e.target.closest("[data-go]");
+  if (go) {
+    const z = parseFloat($("ctZ").value);
+    if (go.dataset.go === "cup" && isNaN(z)) return flash("Type the cup height in mm.");
+    act("/api/custom/go", { name: n, mode: go.dataset.go, z });
+  } else if (e.target.closest("[data-del]") && confirm(`Delete the taught target '${n}'?`)) act("/api/custom/delete", { name: n });
+});
+/* ---------- waiting for a go: Space or Continue (later: POST /api/job/continue from the driving software) ---------- */
+function goNow() {
+  if (!(S && S.job_waiting)) return;
+  S.job_waiting = null; $("goBar").hidden = true;  // at once; the next poll confirms
+  api("/api/job/continue", {}).catch(() => {});      // already released (a double press): nothing to do
+}
+$("btnGo").onclick = goNow;
+$("btnGoStop").onclick = () => act("/api/job/stop", {});
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || !(S && S.job_waiting) || e.repeat) return;
+  if (e.target.closest("input, textarea, select, [contenteditable]")) return;  // typing a space
+  e.preventDefault(); goNow();
+});
+function renderGo() {
+  const w = S && S.job_waiting;
+  $("goBar").hidden = !w;
+  if (w) { $("goK").textContent = `Job waiting · step ${w.step} of ${w.of}`; $("goMsg").textContent = w.message || "Waiting for your go"; }
+}
+
+/* ---------- calibration ---------- */
+let calSeen = "";
+$("btnCal").onclick = () => confirm("Run the calibration? The arm goes home, then to test_centered, then visits every target it can reach. Clear the area around the sheet.")
+  && act("/api/calibrate", {});
+$("btnCalStop").onclick = () => act("/api/job/stop", {});
+function renderCal() {
+  const C = S && S.calibration, key = JSON.stringify(C);
+  if (key === calSeen) return; calSeen = key;
+  const tbl = $("calTable");
+  if (!C || !C.targets) { $("calInfo").textContent = "Not run yet."; tbl.innerHTML = ""; return; }
+  const T = C.targets, labs = Object.keys(T), ok = labs.filter((l) => T[l].reachable);
+  $("calInfo").textContent = `Last run ${C.date}: ${ok.length} of 20 measured in ${fmt(C.seconds / 60, 1)} min · camera offset ${C.camera_offset.map((v) => fmt(v)).join(" / ")} mm` + (C.camera_offset_calibrated ? "" : " (not calibrated)");
+  tbl.innerHTML = `<tr><th>Target</th><th class="num">X mm</th><th class="num">Y mm</th><th class="num">Camera ±mm</th><th class="num">Cup Z range</th></tr>` + labs.map((l) => {
+    const v = T[l];
+    if (!v.reachable) return `<tr class="badrow"><td>${l}</td><td colspan="4" class="err">${esc(v.reason)}</td></tr>`;
+    return `<tr><td>${l}</td><td class="num mono">${fmt(v.table_xy[0])}</td><td class="num mono">${fmt(v.table_xy[1])}</td><td class="num mono">${fmt(v.camera_error_mm, 2)}</td>
+      <td class="num mono">${v.cup_z_range ? `${fmt(v.cup_z_range[0], 0)} to ${fmt(v.cup_z_range[1], 0)}` : `<span class="pill miss">cup can't reach</span>`}</td></tr>`;
+  }).join("");
+}
+buildJoints(); renderPath();
+try { const t = localStorage.getItem("ccit.tab"); if (["xyz", "jobs", "targets", "script"].includes(t)) showTab(t); } catch (e) {}
+poll(); setInterval(poll, 500);
+/* ================= SCRIPT TAB: build and edit the script for the linked software ================= */
+// The script as the editor holds it: {name, vars, routines: {name: {params, steps}}, on: {event: steps}, on_error}.
+// Steps: job steps as {op, ...}; logic steps as {if, then, else}, {call, with}, ... (script/engine.py).
+let SD = null, scSel = null, scDirty = false, scTarget = null, scEditPath = null, scDocJobs = [], scVarsText = "";
+const SC_ARM = {  // job steps: [key, label, type]
+  home: ["Go home", []], park: ["Park", []],
+  lidat: ["Look for lid colour at a target (vial on it)", [["at", "target"], ["color", "lid colour", "color"], ["grip_z", "grip at Z", "num"], ["grab", "grab it", "bool"], ["wrist", "claw angle ° (empty: as is)", "num?"]]],
+  place_at: ["Place vial at a target (no camera)", [["at", "target"], ["z", "release at Z", "num"], ["travel_z", "travel Z (empty: as is)", "num?"]]],
+  vial: ["Nearest vial by lid colour", [["near", "near target"], ["color", "lid colour", "color"], ["grip_z", "grip at Z", "num"], ["grab", "grab it", "bool"]]],
+  sweep: ["Sweep a path for a target or lid", [["path", "saved path", "path"], ["label", "target (or a lid colour below)", "text?"], ["color", "lid colour (instead of a target)", "color?"], ["grip_z", "grip at Z (lids)", "num?"], ["grab", "grab it (lids)", "bool"]]],
+  target: ["Tool over target", [["label", "target"], ["z", "at Z (empty: keep)", "num?"]]],
+  camera: ["Camera over target", [["label", "target"], ["z", "cup Z, lowest (empty: search height)", "num?"]]],
+  camera_xy: ["Camera over X, Y", [["x", "X", "num"], ["y", "Y", "num"], ["z", "cup Z", "num"]]],
+  grip: ["Claw pick (grip at Z)", [["z", "grip at Z", "num"]]], release: ["Claw place (release at Z)", [["z", "release at Z", "num"]]],
+  claw: ["Open / close claw", [["closed", "closed", "bool"]]], wrist: ["Turn the wrist", [["angle", "angle °", "num"]]],
+  lift: ["Straight up, as high as it reaches", []],
+  pick: ["Pick up (cup)", [["depth", "down at most, mm", "num"]]], place: ["Place down (cup)", [["depth", "down at most, mm", "num"]]],
+  pump: ["Pump on / off", [["on", "on", "bool"]]],
+  z: ["Move to Z", [["z", "Z", "num"]]], xyz: ["Move to X, Y, Z", [["x", "X", "num"], ["y", "Y", "num"], ["z", "Z", "num"]]],
+  position: ["Go to saved position", [["name", "position", "position"]]],
+  wait: ["Wait", [["seconds", "seconds", "num"]]], gate: ["Wait for go (Space / Continue)", [["message", "message", "text?"]]],
+};
+const SC_LOGIC = {
+  if: ["If … then … else", [["if", "condition", "expr"]]],
+  call: ["Run another routine", [["call", "routine", "routine"], ["with", "with (name: value, …)", "map"]]],
+  job: ["Run a saved job", [["job", "job", "jobname"]]],
+  set: ["Set values", [["set", "name: value, one per line", "map"]]],
+  wait_for: ["Wait for a signal from the software", [["wait_for", "signal"], ["timeout", "give up after, s (0: never)", "num?"]]],
+  emit: ["Tell the software (event)", [["emit", "event"], ["data", "data (name: value, …)", "map"]]],
+  repeat: ["Repeat", [["repeat", "times", "expr"]]],
+  for_each: ["For each", [["for_each", "target list (or an expression)", "list"], ["as", "each one's name", "text"]]],
+  try: ["Try … if it fails", [["retry", "retries", "num?"]]],
+  check: ["Check a target for a vial", [["check", "target", "target"], ["color", "lid colour", "colorany"], ["grip_z", "grip Z of its vials (sets the lid's size)", "num?"], ["save_as", "remember as (e.g. stations.{t})", "text?"]]],
+  log: ["Note in the log", [["log", "text"]]], fail: ["Stop with an error", [["fail", "message"]]],
+};
+const SC_NESTS = { if: [["then", "then"], ["else", "else"]], repeat: [["steps", "do"]], for_each: [["steps", "do"]],
+  try: [["try", "try"], ["catch", "if it fails"]], wait_for: [["else", "if no signal in time"]] };
+const scKindOf = (st) => st.op || Object.keys(SC_LOGIC).find((k) => k in st) || (st.raw !== undefined ? "raw" : "?");
+
+function scOpen() { if (!SD) scLoad(); }
+async function scLoad() {
+  try {
+    const d = await api("/api/script/get", {});
+    scBroken = !!d.broken;
+    SD = d.data || { name: "", vars: {}, targets: {}, routines: {}, on: {}, on_error: [] }; scDocJobs = d.jobs || []; scDirty = false;
+    $("btnScSave").disabled = scBroken;
+    if (scBroken) { $("scTextMode").checked = true; $("scTextBox").hidden = false; }
+    $("scFileHint").textContent = d.exists ? d.path : `${d.path}: not made yet, so this starts from the example (config/script.example.yaml). Save to make it.`;
+    $("scText").value = d.text;
+    scVarsText = ""; $("scVars").value = await scVarsToText(SD.vars);
+    if (!scSel || !scPartSteps(scSel)) scSel = Object.keys(SD.routines)[0] ? { kind: "routine", name: Object.keys(SD.routines)[0] } : { kind: "on_error" };
+    scProblems(d.problems); scRender(); scFillKinds(); scResetForm();
+  } catch (e) { flash(e.message); }
+}
+async function scVarsToText(v) {
+  if (!v || !Object.keys(v).length) return "";
+  try { return (await api("/api/script/check", { data: { vars: v, routines: {} } })).text.split("\n").filter((l) => !l.startsWith("#") && !/^name:|^routines:/.test(l)).join("\n").replace(/^vars:\n/, "").replace(/^  /gm, "").trim(); }
+  catch (e) { return JSON.stringify(v, null, 1); }
+}
+function scPartSteps(sel) {
+  if (!SD || !sel) return null;
+  if (sel.kind === "routine") return SD.routines[sel.name] ? SD.routines[sel.name].steps : null;
+  if (sel.kind === "event") return SD.on[sel.name] || null;
+  return SD.on_error || (SD.on_error = []);
+}
+function scChanged() { scDirty = true; scRender(); scCheckSoon(); }
+let scCheckT = null;
+function scCheckSoon() {
+  clearTimeout(scCheckT);
+  scCheckT = setTimeout(async () => {
+    try { const r = await api("/api/script/check", { data: SD }); scProblems(r.problems); if (!$("scTextMode").checked) $("scText").value = r.text; } catch (e) {}
+  }, 400);
+}
+function scProblems(p) {
+  $("scProblems").innerHTML = (scDirty ? `<div style="color:var(--teal); font-weight:500">Not saved yet.</div>` : "") +
+    (p && p.length ? `<div style="color:var(--bad)">${p.length} problem${p.length > 1 ? "s" : ""}:</div><ul style="margin:4px 0 0 18px; color:var(--bad)">${p.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+      : `<div>No problems found.</div>`);
+}
+
+/* ---- the parts list (routines, events, on error) ---- */
+function scRenderParts() {
+  const row = (kind, name, label, n) => {
+    const on = scSel && scSel.kind === kind && (kind === "on_error" || scSel.name === name);
+    return `<tr data-kind="${kind}" data-name="${esc(name || "")}" class="${on ? "editrow" : ""}" style="cursor:pointer">
+      <td class="mono" style="width:80px">${kind === "routine" ? "routine" : kind === "event" ? "on event" : "on error"}</td>
+      <td><b>${esc(label)}</b>${kind === "routine" && SD.routines[name].params.length ? ` <span class="hint">(${esc(SD.routines[name].params.join(", "))})</span>` : ""}</td>
+      <td class="hint">${n} step${n !== 1 ? "s" : ""}</td>
+      <td class="acts">${kind !== "on_error" ? `<button class="btn small ghost" data-rename title="Rename">✎</button><button class="btn small danger" data-del>✕</button>` : ""}</td></tr>`;
+  };
+  const cnt = (l) => { let n = 0; const w = (x) => (x || []).forEach((s) => { n++; for (const k of ["then", "else", "steps", "try", "catch", "on_error"]) w(s[k]); }); w(l); return n; };
+  $("scParts").innerHTML = Object.keys(SD.routines).map((k) => row("routine", k, k, cnt(SD.routines[k].steps))).join("") +
+    Object.keys(SD.on).map((k) => row("event", k, k, cnt(SD.on[k]))).join("") + row("on_error", "", "When a routine fails", cnt(SD.on_error));
+}
+$("scParts").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-kind]"); if (!tr) return;
+  const kind = tr.dataset.kind, name = tr.dataset.name;
+  const tbl = kind === "routine" ? SD.routines : SD.on;
+  if (e.target.closest("[data-del]")) {
+    if (!confirm(`Delete ${kind === "routine" ? "routine" : "the handler for event"} '${name}' and its steps?`)) return;
+    delete tbl[name]; if (scSel && scSel.name === name) scSel = { kind: "on_error" }; scResetForm(); return scChanged();
+  }
+  if (e.target.closest("[data-rename]")) {
+    const nn = (prompt(`New name for '${name}':`, name) || "").trim();
+    if (!nn || nn === name) return;
+    if (tbl[nn]) return flash(`There's already one named '${nn}'.`);
+    const re = {}; for (const k of Object.keys(tbl)) re[k === name ? nn : k] = tbl[k];
+    if (kind === "routine") SD.routines = re; else SD.on = re;
+    if (scSel && scSel.name === name) scSel.name = nn;
+    return scChanged();
+  }
+  scSel = kind === "on_error" ? { kind } : { kind, name }; scResetForm(); scRender();
+});
+function scAddPart(kind) {
+  const n = $("scNewName").value.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) { $("scNewName").classList.add("bad"); return flash("A name of letters, digits and _ (no spaces), e.g. swap or test_done."); }
+  $("scNewName").classList.remove("bad");
+  const tbl = kind === "routine" ? SD.routines : SD.on;
+  if (tbl[n]) return flash(`There's already one named '${n}'.`);
+  tbl[n] = kind === "routine" ? { params: [], steps: [] } : [];
+  scSel = { kind, name: n }; $("scNewName").value = ""; scResetForm(); scChanged();
+}
+$("btnScNewRoutine").onclick = () => scAddPart("routine");
+$("btnScNewEvent").onclick = () => scAddPart("event");
+$("scName").oninput = () => { SD.name = $("scName").value; scDirty = true; scCheckSoon(); };
+$("scParams").onchange = () => {
+  if (!scSel || scSel.kind !== "routine") return;
+  SD.routines[scSel.name].params = $("scParams").value.split(",").map((x) => x.trim()).filter(Boolean);
+  scChanged();
+};
+$("scVars").onchange = async () => {
+  try {
+    const r = await api("/api/script/check", { text: "vars:\n" + $("scVars").value.split("\n").map((l) => "  " + l).join("\n") + "\nroutines: {}\n" });
+    if (r.problems.length && /YAML/.test(r.problems[0])) { $("scVarsHint").textContent = r.problems[0]; $("scVars").classList.add("bad"); return; }
+    SD.vars = r.data.vars || {}; $("scVars").classList.remove("bad"); $("scVarsHint").textContent = "YAML, as in the file. The script's current values are under Run.";
+    scChanged();
+  } catch (e) { flash(e.message); }
+};
+
+/* ---- the step tree ---- */
+function scSummary(st) {
+  const k = scKindOf(st), f = (v) => (v === undefined || v === null || v === "") ? "" : (typeof v === "object" ? Object.entries(v).map(([a, b]) => `${a}: ${b}`).join(", ") : String(v));
+  if (SC_ARM[k]) {
+    const flds = SC_ARM[k][1].filter(([key]) => st[key] !== undefined && st[key] !== null && st[key] !== "").map(([key, lab, t]) => t === "bool" ? (st[key] ? lab : "") : `${lab.replace(/ \(.*\)/, "")} ${f(st[key])}`).filter(Boolean);
+    return `<b>${esc(SC_ARM[k][0])}</b>${flds.length ? ` <span class="hint">· ${esc(flds.join(" · "))}</span>` : ""}${st.speed ? ` <span class="hint">· ${esc(st.speed)}</span>` : ""}`;
+  }
+  const t = {
+    if: () => `<b>If</b> <span class="mono">${esc(f(st.if))}</span>`, call: () => `<b>Run routine</b> ${esc(f(st.call))}${st.with ? ` <span class="hint">with ${esc(f(st.with))}</span>` : ""}`,
+    job: () => `<b>Run job</b> ${esc(f(st.job))}`, set: () => `<b>Set</b> <span class="mono">${esc(Object.entries(st.set || {}).map(([a, b]) => `${a} = ${b}`).join(", "))}</span>`,
+    wait_for: () => `<b>Wait for signal</b> ${esc(f(st.wait_for))}${st.timeout ? ` <span class="hint">· up to ${esc(f(st.timeout))} s</span>` : ""}`,
+    emit: () => `<b>Tell the software</b> ${esc(f(st.emit))}${st.data ? ` <span class="hint">· ${esc(f(st.data))}</span>` : ""}`,
+    repeat: () => `<b>Repeat</b> ${esc(f(st.repeat))} times`, for_each: () => `<b>For each</b> ${esc(f(st.as || "item"))} in <span class="mono">${esc(f(st.for_each))}</span>`,
+    try: () => `<b>Try</b>${st.retry ? ` <span class="hint">· ${esc(f(st.retry))} retries</span>` : ""}`, log: () => `<b>Log</b> ${esc(f(st.log))}`, fail: () => `<b>Stop with error</b> ${esc(f(st.fail))}`,
+    check: () => `<b>Check for a vial at</b> ${esc(f(st.check))} <span class="hint">· ${esc(f(st.color || "any"))} lid${st.save_as ? ` · remember as ${esc(f(st.save_as))}` : ""}</span>`,
+    raw: () => `<span class="mono">${esc(JSON.stringify(st.raw))}</span>`,
+  }[k];
+  return t ? t() : esc(JSON.stringify(st));
+}
+const scGet = (path) => path.reduce((o, k) => o[k], SD);
+function scPathStr(p) { return JSON.stringify(p); }
+function scRenderTree() {
+  const base = scSel.kind === "routine" ? ["routines", scSel.name, "steps"] : scSel.kind === "event" ? ["on", scSel.name] : ["on_error"];
+  const tgt = scTarget ? scPathStr(scTarget.list) : scPathStr(base);
+  let h = "";
+  const addRow = (listPath, depth, label) => {
+    const on = scPathStr(listPath) === tgt && !scEditPath;
+    h += `<tr data-add='${esc(scPathStr(listPath))}'><td style="padding-left:${14 + depth * 24}px" colspan="2">
+      <button class="btn small ${on ? "primary" : "ghost"}" data-addhere>+ ${label ? esc(label) + ": " : ""}add a step here</button></td></tr>`;
+  };
+  const walk = (list, path, depth) => {
+    (list || []).forEach((st, i) => {
+      const p = [...path, i], ps = scPathStr(p), editing = scEditPath && scPathStr(scEditPath) === ps;
+      h += `<tr data-p='${esc(ps)}' class="${editing ? "editrow" : ""}"><td style="padding-left:${14 + depth * 24}px">${scSummary(st)}${st.retry && !("try" in st) ? ` <span class="hint">· retry ${esc(String(st.retry))}</span>` : ""}</td>
+        <td class="acts"><button class="btn small ghost" data-e title="Edit">✎</button><button class="btn small ghost" data-u title="Up">↑</button><button class="btn small ghost" data-d title="Down">↓</button><button class="btn small ghost" data-x title="Delete">✕</button></td></tr>`;
+      for (const [key, lab] of (SC_NESTS[scKindOf(st)] || [])) {
+        if (key === "else" && scKindOf(st) === "wait_for" && !st.else) continue;
+        h += `<tr><td class="hint mono" style="padding-left:${14 + (depth + 1) * 24}px; padding-bottom:0" colspan="2">${esc(lab)}</td></tr>`;
+        st[key] = st[key] || [];
+        walk(st[key], [...p, key], depth + 1);
+        addRow([...p, key], depth + 1, "");
+      }
+      if (st.on_error) {
+        h += `<tr><td class="hint mono" style="padding-left:${14 + (depth + 1) * 24}px; padding-bottom:0" colspan="2">if it still fails</td></tr>`;
+        walk(st.on_error, [...p, "on_error"], depth + 1);
+        addRow([...p, "on_error"], depth + 1, "");
+      }
+    });
+  };
+  walk(scGet(base), base, 0);
+  addRow(base, 0, "");
+  $("scTree").innerHTML = h;
+}
+$("scTree").addEventListener("click", (e) => {
+  const add = e.target.closest("tr[data-add]");
+  if (add) { scTarget = { list: JSON.parse(add.dataset.add) }; scEditPath = null; scResetForm(true); return scRender(); }
+  const tr = e.target.closest("tr[data-p]"); if (!tr) return;
+  const p = JSON.parse(tr.dataset.p), list = scGet(p.slice(0, -1)), i = p[p.length - 1];
+  if (e.target.closest("[data-e]")) { scEditPath = p; scTarget = null; scStepToForm(list[i]); return scRender(); }
+  if (e.target.closest("[data-u]") && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  else if (e.target.closest("[data-d]") && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+  else if (e.target.closest("[data-x]")) { list.splice(i, 1); scEditPath = null; scResetForm(); }
+  else return;
+  scChanged();
+});
+
+/* ---- the step form ---- */
+function scFillKinds() {
+  const o = (tbl) => Object.entries(tbl).map(([k, [lab]]) => `<option value="${k}">${esc(lab)}</option>`).join("");
+  $("scKind").innerHTML = `<optgroup label="Arm">${o(SC_ARM)}</optgroup><optgroup label="Logic">${o(SC_LOGIC)}</optgroup>`;
+}
+function scMapToText(v) { return v && typeof v === "object" ? Object.entries(v).map(([a, b]) => `${a}: ${typeof b === "object" ? JSON.stringify(b) : b}`).join("\n") : ""; }
+function scTextToMap(t) {
+  const out = {};
+  for (const line of String(t || "").split(/\n|,(?![^{]*})/)) {
+    const m = line.match(/^\s*([^:]+?)\s*:\s*(.*?)\s*$/); if (!m) continue;
+    out[m[1]] = scScalar(m[2]);
+  }
+  return out;
+}
+function scScalar(v) {
+  if (/^-?\d+(\.\d+)?$/.test(v)) return parseFloat(v);
+  if (v === "true" || v === "false") return v === "true";
+  return v;
+}
+function scField(key, lab, type, val) {
+  const id = `scf_${key}`, v = val === undefined || val === null ? "" : val;
+  const opt = (arr, cur, blank) => (blank ? `<option value=""></option>` : "") + arr.map((x) => `<option ${String(x) === String(cur) ? "selected" : ""}>${esc(String(x))}</option>`).join("");
+  let input;
+  if (type === "bool") input = `<label class="toggle"><input type="checkbox" id="${id}" ${v ? "checked" : ""}><span class="sw"></span></label>`;
+  else if (type === "colorany") input = `<select class="field" id="${id}" style="width:140px">${opt(["any", "red", "yellow", "blue", "white", "grey"], v || "any")}</select>`;
+  else if (type === "list") input = `<input class="field" id="${id}" list="scListNames" value="${esc(String(v))}" placeholder="racks" style="width:100%"><datalist id="scListNames">${Object.keys(SD.targets || {}).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+  else if (type === "target") {
+    const vars = scLoopVars().map((n) => `{${n}}`);
+    input = `<input class="field" id="${id}" list="scTargetsHere" value="${esc(String(v || vars[vars.length - 1] || ""))}" placeholder="a target, or {t} in a for each" style="width:100%">
+      <datalist id="scTargetsHere">${[...vars, ...scTargetChoices()].map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+  }
+  else if (type.startsWith("color")) input = `<select class="field" id="${id}" style="width:140px">${opt(["red", "yellow", "blue", "white", "grey"], v, type.endsWith("?"))}${v && String(v).includes("{") ? `<option selected>${esc(v)}</option>` : ""}</select>`;
+  else if (type === "map") input = `<textarea class="field mono" id="${id}" rows="3" style="width:100%" spellcheck="false">${esc(scMapToText(v))}</textarea>`;
+  else if (type === "routine") input = `<select class="field" id="${id}">${opt(Object.keys(SD.routines), v)}</select>`;
+  else if (type === "jobname") input = `<select class="field" id="${id}">${opt(scDocJobs, v)}</select>`;
+  else if (type === "path") input = `<select class="field" id="${id}">${opt(Object.keys((S && S.paths) || {}), v)}</select>`;
+  else if (type === "position") input = `<select class="field" id="${id}">${opt(Object.keys((S && S.positions) || {}), v)}</select>`;
+  else input = `<input class="field ${type.startsWith("num") ? "num" : ""}" id="${id}" value="${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}" ${type === "expr" ? 'placeholder="e.g. stations[to] == \'empty\'"' : ""} style="${type.startsWith("num") ? "width:110px" : "width:100%"}">`;
+  return `<span class="hint">${esc(lab)}</span><div>${input}</div>`;
+}
+function scRenderFields(st = {}) {
+  const k = $("scKind").value, def = SC_ARM[k] || SC_LOGIC[k];
+  let h = def[1].map(([key, lab, type = "text"]) => scField(key, lab, type, st[key] !== undefined ? st[key] : (type === "bool" && key === "grab" ? true : undefined))).join("");
+  if (SC_ARM[k] && !["home", "park", "wait", "gate", "pump", "claw"].includes(k))
+    h += `<span class="hint">speed</span><div><select class="field" id="scf_speed" style="width:140px"><option value="">the set speed</option>${["gentle", "normal", "fast", "max"].map((x) => `<option ${st.speed === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>`;
+  $("scFields").innerHTML = h;
+  if (k === "for_each" && !$("scf_as").value) $("scf_as").value = "t";
+  if (k === "for_each" && !$("scf_for_each").value && Object.keys(SD.targets || {}).length === 1) $("scf_for_each").value = Object.keys(SD.targets)[0];
+  $("scRetry").parentElement.style.display = k === "try" ? "none" : "";
+}
+$("scKind").onchange = () => scRenderFields();
+function scFormToStep() {
+  const k = $("scKind").value, def = SC_ARM[k] || SC_LOGIC[k], st = SC_ARM[k] ? { op: k } : {};
+  for (const [key, lab, type = "text"] of def[1]) {
+    const el = $(`scf_${key}`); if (!el) continue;
+    let v;
+    if (type === "bool") v = el.checked;
+    else if (type === "map") v = scTextToMap(el.value);
+    else {
+      v = el.value.trim();
+      if (v === "") { if (type.endsWith("?")) continue; throw new Error(`${def[0]}: fill in "${lab}".`); }
+      if (type.startsWith("num")) v = scScalar(v);  // a number, or an {expression}
+    }
+    if (type === "map" && !Object.keys(v).length) continue;
+    st[key] = v;
+  }
+  if (!SC_ARM[k] && !(k in st)) st[k] = k === "try" ? [] : "";
+  if (k === "check" && st.color === "any") delete st.color;
+  if (k === "for_each" && !st.as) st.as = "t";
+  if (k === "try") { st.try = st.try || []; st.catch = st.catch || []; if (st.retry === undefined) delete st.retry; }
+  if (k === "if") { st.then = []; st.else = []; }
+  if (k === "repeat" || k === "for_each") st.steps = [];
+  if (k === "wait_for" && st.timeout) st.else = [];
+  const sp = $("scf_speed"); if (sp && sp.value) st.speed = sp.value;
+  const r = parseInt($("scRetry").value || "0", 10); if (k !== "try" && r > 0) st.retry = r;
+  if ($("scOnErr").checked) st.on_error = [];
+  return st;
+}
+function scStepToForm(st) {
+  const k = scKindOf(st);
+  if (k === "raw" || k === "?") return flash("That step can only be edited as text (Edit as text).");
+  $("scKind").value = k; scRenderFields(st);
+  $("scRetry").value = st.retry && k !== "try" ? st.retry : 0;
+  $("scOnErr").checked = !!st.on_error;
+  $("btnScAdd").textContent = "Update step"; $("btnScCancel").hidden = false;
+  $("scWhere").textContent = "Editing the highlighted step";
+}
+function scResetForm(keepKind) {
+  scEditPath = null;
+  if (!keepKind) scTarget = null;
+  $("btnScAdd").textContent = "Add step"; $("btnScCancel").hidden = true;
+  $("scRetry").value = 0; $("scOnErr").checked = false;
+  if (!$("scKind").value) $("scKind").value = "lidat";
+  scRenderFields();
+  $("scWhere").textContent = scTarget ? "Adding where the highlighted + is" : "Adding at the end";
+}
+$("btnScCancel").onclick = () => { scResetForm(); scRender(); };
+$("btnScAdd").onclick = () => {
+  try {
+    const st = scFormToStep();
+    if (scEditPath) {
+      const list = scGet(scEditPath.slice(0, -1)), i = scEditPath[scEditPath.length - 1], old = list[i];
+      for (const key of ["then", "else", "steps", "try", "catch"]) if (old[key] && key in st) st[key] = old[key];  // keep what's inside
+      if (old.on_error && st.on_error) st.on_error = old.on_error;
+      list[i] = st; scResetForm();
+    } else {
+      const base = scSel.kind === "routine" ? ["routines", scSel.name, "steps"] : scSel.kind === "event" ? ["on", scSel.name] : ["on_error"];
+      const into = scTarget ? scTarget.list : base, list = scGet(into);
+      list.push(st);
+      const inner = "for_each" in st || "repeat" in st ? "steps" : "if" in st ? "then" : Array.isArray(st.try) ? "try" : null;
+      if (inner && Array.isArray(st[inner]) && !st[inner].length) {
+        scTarget = { list: [...into, list.length - 1, inner] };  // the next step goes inside it
+        flash("Now add the steps that go inside it: they go where the highlighted + is.");
+      }
+    }
+    scChanged();
+  } catch (e) { flash(e.message); }
+};
+
+/* the for-each names in force where the step being added or edited goes (innermost last) */
+function scLoopVars() {
+  const path = scEditPath ? scEditPath.slice(0, -1) : scTarget ? scTarget.list : null, out = [];
+  if (!path) return out;
+  let o = SD;
+  for (const k of path) { if (o && o.for_each !== undefined && k === "steps") out.push(o.as || "item"); o = o ? o[k] : null; }
+  return out;
+}
+
+/* ---- target lists ---- */
+function scTargetChoices() {
+  const sheet = []; for (const r of "ABCD") for (let c = 1; c <= 5; c++) sheet.push(r + c);
+  return [...((S && S.custom_targets) || []).map((t) => t.name), ...sheet];
+}
+function scRenderLists() {
+  SD.targets = SD.targets || {};
+  const dl = scTargetChoices().map((n) => `<option value="${esc(n)}">`).join("");
+  if ($("scTargetNames").dataset.v !== dl) { $("scTargetNames").innerHTML = dl; $("scTargetNames").dataset.v = dl; }
+  $("scLists").innerHTML = Object.entries(SD.targets).map(([name, items]) => `<tr data-list="${esc(name)}">
+    <td class="mono" style="width:110px; vertical-align:top; padding-top:14px"><b>${esc(name)}</b></td>
+    <td><div class="row" style="gap:6px">${items.map((t, i) => `<span class="chip lt" style="gap:6px">${esc(t)}
+        <button class="btn small ghost" data-mv="${i}" title="Earlier" style="padding:0 6px">←</button><button class="btn small ghost" data-rm="${i}" title="Remove" style="padding:0 6px">✕</button></span>`).join("")}
+      <input class="field" data-addto list="scTargetNames" placeholder="add a target" style="width:140px"></div></td>
+    <td class="acts" style="vertical-align:top"><button class="btn small danger" data-dellist>✕</button></td></tr>`).join("")
+    || `<tr><td class="hint">No lists yet.</td></tr>`;
+}
+$("btnScNewList").onclick = () => {
+  const n = $("scNewList").value.trim();
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) { $("scNewList").classList.add("bad"); return flash("A list name of letters, digits and _ (no spaces), e.g. racks."); }
+  $("scNewList").classList.remove("bad");
+  SD.targets = SD.targets || {};
+  if (SD.targets[n]) return flash(`There's already a list named '${n}'.`);
+  SD.targets[n] = []; $("scNewList").value = ""; scChanged();
+};
+$("scLists").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-list]"); if (!tr) return;
+  const items = SD.targets[tr.dataset.list];
+  const rm = e.target.closest("[data-rm]"), mv = e.target.closest("[data-mv]");
+  if (rm) items.splice(+rm.dataset.rm, 1);
+  else if (mv && +mv.dataset.mv > 0) { const i = +mv.dataset.mv; [items[i - 1], items[i]] = [items[i], items[i - 1]]; }
+  else if (e.target.closest("[data-dellist]")) { if (!confirm(`Delete the list '${tr.dataset.list}'?`)) return; delete SD.targets[tr.dataset.list]; }
+  else return;
+  scChanged();
+});
+$("scLists").addEventListener("change", (e) => {
+  const inp = e.target.closest("[data-addto]"); if (!inp) return;
+  const tr = inp.closest("tr[data-list]"), v = inp.value.trim(); if (!v) return;
+  const custom = ((S && S.custom_targets) || []).find((t) => t.name.toLowerCase() === v.toLowerCase());
+  SD.targets[tr.dataset.list].push(custom ? custom.name : /^[a-dA-D][1-5]$/.test(v) ? v.toUpperCase() : v);
+  inp.value = "";
+  setTimeout(() => { scChanged(); const n = document.querySelector(`#scLists tr[data-list="${CSS.escape(tr.dataset.list)}"] [data-addto]`); if (n) n.focus(); }, 0);
+});
+
+function scRender() {
+  if (!SD) return;
+  scRenderLists();
+  if (document.activeElement !== $("scName")) $("scName").value = SD.name || "";
+  scRenderParts();
+  const what = scSel.kind === "routine" ? `Routine '${scSel.name}'` : scSel.kind === "event" ? `On event '${scSel.name}'` : "When a routine fails";
+  $("scStepsTitle").textContent = what;
+  $("scParamsRow").hidden = scSel.kind !== "routine";
+  if (scSel.kind === "routine" && document.activeElement !== $("scParams")) $("scParams").value = SD.routines[scSel.name].params.join(", ");
+  scRenderTree();
+  scRenderRunInputs();
+}
+
+/* ---- save / text ---- */
+async function scSave(body) {
+  try {
+    let r;
+    try { r = await api("/api/script/save", body); }
+    catch (e) {
+      if (!/has problems/.test(e.message) || !confirm(e.message + "\n\nSave anyway? (A routine with problems won't start until they're fixed; the arm doesn't move.)")) throw e;
+      r = await api("/api/script/save", { ...body, force: true });
+    }
+    scDirty = false; await scLoad(); poll();
+  } catch (e) { flash(e.message); }
+}
+let scBroken = false;
+$("btnScSave").onclick = () => {
+  if (scBroken) return flash("The file didn't load, so the steps above aren't it: fix it as text (Edit as text) and save that.");
+  if (!SD || (!Object.keys(SD.routines || {}).length && !Object.keys(SD.on || {}).length && !(SD.on_error || []).length)
+      && !confirm("This script has no routines or handlers. Save it anyway, over the file?")) return;
+  scSave({ data: SD });
+};
+$("btnScRevert").onclick = () => { if (!scDirty || confirm("Throw away the changes since the last save?")) scLoad(); };
+$("scTextMode").onchange = async () => {
+  $("scTextBox").hidden = !$("scTextMode").checked;
+  if ($("scTextMode").checked && scDirty) { try { $("scText").value = (await api("/api/script/check", { data: SD })).text; } catch (e) {} }
+};
+$("btnScTextCheck").onclick = async () => {
+  try {
+    const r = await api("/api/script/check", { text: $("scText").value });
+    scProblems(r.problems);
+    if (r.data && !(r.problems[0] || "").includes("YAML")) { SD = r.data; scDirty = true; scSel = scPartSteps(scSel) ? scSel : { kind: "on_error" }; scRender(); }
+  } catch (e) { flash(e.message); }
+};
+$("btnScTextSave").onclick = () => scSave({ text: $("scText").value });
+
+/* ---- run panel: the linked software's messages ---- */
+async function scLink(msg, quiet) {
+  try { const r = await api("/api/link", msg); if (!quiet) poll(); return r; } catch (e) { if (!quiet) flash(e.message); return null; }
+}
+function scRenderRunInputs() {
+  const fill = (sel, names) => { const cur = sel.value, h = names.map((n) => `<option>${esc(n)}</option>`).join(""); if (sel.dataset.h !== h) { sel.innerHTML = h; sel.dataset.h = h; if (names.includes(cur)) sel.value = cur; } };
+  fill($("scRunName"), Object.keys(SD.routines)); fill($("scEvName"), Object.keys(SD.on));
+  const r = SD.routines[$("scRunName").value], params = r ? r.params : [];
+  const h = params.map((p) => `<input class="field" data-param="${esc(p)}" placeholder="${esc(p)}" style="width:110px">`).join("");
+  if ($("scRunParams").dataset.h !== h) { $("scRunParams").innerHTML = h; $("scRunParams").dataset.h = h; }
+}
+$("scRunName").onchange = scRenderRunInputs;
+$("scEnable").onchange = () => scLink({ type: "enable", on: $("scEnable").checked });
+$("btnScStop").onclick = () => scLink({ type: "stop" });
+$("btnScRun").onclick = () => {
+  const params = {}; document.querySelectorAll("#scRunParams [data-param]").forEach((el) => params[el.dataset.param] = scScalar(el.value.trim()));
+  if (scDirty) flash("Runs the saved script: save first to run your changes.", "info");
+  scLink({ type: "run", routine: $("scRunName").value, params });
+};
+$("btnScEvent").onclick = () => scLink({ type: "event", name: $("scEvName").value, data: scTextToMap($("scEvData").value) });
+$("btnScSignal").onclick = () => { const n = $("scSigName").value.trim(); if (n) scLink({ type: "signal", name: n }); };
+$("btnScVarsReset").onclick = () => { if (confirm("Set the current values back to the script's starting values?")) scLink({ type: "reset_vars" }); };
+let scEvSince = 0, scLogRows = [];
+async function scPollRun() {
+  if ($("page-script").hidden || !SD) return;
+  const st = S && S.script;
+  if (st) {
+    $("scEnable").checked = st.enabled;
+    const run = st.running ? `Running ${st.running.kind} '${esc(st.running.name)}' (#${st.running.id})${st.step ? `: ${esc(st.step)}` : ""}` : st.enabled ? "Waiting for messages." : "Autonomy is off: messages wait in the queue.";
+    $("scStatus").innerHTML = `${run}${st.queued.length ? `<br>Queued: ${st.queued.map((q) => `${esc(q.name)} (#${q.id})`).join(", ")}` : ""}` +
+      (st.last_error ? `<br><span style="color:var(--bad)">Last failure: #${st.last_error.id} ${esc(st.last_error.name)}: ${esc(st.last_error.error)}</span>` : "");
+  }
+  const ev = await scLink({ type: "query", what: "events", since: scEvSince }, true);
+  const lg = await scLink({ type: "query", what: "log", last: 40 }, true);
+  const vv = await scLink({ type: "query", what: "vars" }, true);
+  if (vv) $("scVarsNow").textContent = JSON.stringify(vv.vars, null, 1);
+  if (ev && ev.events.length) scEvSince = ev.events[ev.events.length - 1].id;
+  const t = (x) => new Date(x * 1000).toLocaleTimeString();
+  const rows = [...(ev ? ev.events : []).map((e) => ({ t: e.t, h: `<td class="mono">${t(e.t)}</td><td><b>→ ${esc(e.event)}</b> <span class="hint">${esc(JSON.stringify(e.data))}</span></td>` }))];
+  scLogRows = [...scLogRows, ...rows].slice(-60);
+  const logs = (lg ? lg.log : []).map((l) => ({ t: l.t, h: `<td class="mono">${t(l.t)}</td><td class="${l.kind === "error" ? "" : "hint"}" style="${l.kind === "error" ? "color:var(--bad)" : ""}">${esc(l.text)}</td>` }));
+  const all = [...scLogRows, ...logs].sort((a, b) => b.t - a.t).slice(0, 80);
+  $("scLog").innerHTML = all.map((r) => `<tr>${r.h}</tr>`).join("");
+}
+setInterval(scPollRun, 1500);
+
+</script>
+</body>
+</html>

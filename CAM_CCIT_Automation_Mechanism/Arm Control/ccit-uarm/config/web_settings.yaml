@@ -1,0 +1,11 @@
+# Web UI settings (saved from the page's Settings).
+auto_disconnect: true
+claw_dz: null
+claw_grip:
+  offset:
+  - 56.0
+  - 4.0
+  sign: -1.0
+idle_minutes: 30.0
+motion: max
+tool: gripper

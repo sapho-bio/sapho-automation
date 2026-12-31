@@ -1,0 +1,76 @@
+# Example script for the linked software (script/engine.py explains every step). Copy to config/script.yaml
+# and edit; check it with:  uv run python scripts/link.py check
+name: CCIT swaps (example)
+
+targets:                      # lists of targets to go through one by one (for_each: stations_list)
+  stations_list: [Rack 1, Rack 2]
+
+vars:                         # kept in config/script_state.yaml between runs
+  stations:                   # what's on each station: a lid colour, or empty
+    Rack 1: grey
+    Rack 2: empty
+  swaps: 0
+
+routines:
+  # {"type": "run", "routine": "swap", "params": {"from": "Rack 1", "to": "Rack 2", "color": "grey"}}
+  swap:
+    params: [from, to, color]
+    steps:
+      - if: "stations[to] != 'empty'"
+        then:
+          - fail: "{to} isn't empty (it holds a {stations[to]} vial)"
+      - home
+      - lidat: {at: "{from}", color: "{color}", grip_z: 30, grab: true, wrist: 45}
+        retry: 1                                  # once more if the lid wasn't found / the grab failed
+        on_error:                                 # then look along the bench before giving up
+          - sweep: {path: bench, color: "{color}", grip_z: 30, grab: true}
+      - place_at: {at: "{to}", z: 38, travel_z: 120}
+      - set:
+          "stations.{to}": "{color}"
+          "stations.{from}": empty
+          swaps: "{swaps + 1}"
+      - emit: swapped
+        data: {from: "{from}", to: "{to}", color: "{color}", swaps: "{swaps}"}
+
+  # {"type": "run", "routine": "load", "params": {"to": "Rack 1", "color": "red"}}: wait for a person to put a
+  # vial at the loading spot, then put it on a station
+  load:
+    params: [to, color]
+    steps:
+      - emit: ready_to_load
+      - wait_for: vial_loaded                     # {"type": "signal", "name": "vial_loaded"}
+        timeout: 600
+        else:
+          - fail: "nobody loaded a vial in 10 minutes"
+      - lidat: {at: Load, color: "{color}", grip_z: 30, grab: true}
+      - place_at: {at: "{to}", z: 38, travel_z: 120}
+      - set: {"stations.{to}": "{color}"}
+
+  # {"type": "run", "routine": "survey"}: look at every station and write down what's on it
+  survey:
+    steps:
+      - home
+      - for_each: stations_list
+        as: t
+        steps:
+          - check: "{t}"            # camera over the target; no vial is an answer, not an error
+            color: any
+            grip_z: 30
+            save_as: "stations.{t}" # the lid's colour, or "empty"
+      - emit: surveyed
+        data: {stations: "{stations}"}
+
+on:
+  # {"type": "event", "name": "test_done", "data": {"station": "Rack 1"}}
+  test_done:
+    - if: "stations[event.station] == 'empty'"
+      then:
+        - log: "test_done for {event.station}, but nothing is there"
+      else:
+        - call: swap
+          with: {from: "{event.station}", to: Rack 2, color: "{stations[event.station]}"}
+
+on_error:                     # after any routine fails (the arm then parks by itself)
+  - claw: {closed: false}
+  - emit: failed
+    data: {error: "{error}"}

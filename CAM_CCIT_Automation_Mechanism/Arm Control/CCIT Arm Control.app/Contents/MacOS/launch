@@ -1,0 +1,52 @@
+#!/bin/bash
+# CCIT Arm Control: starts the arm controller (ccit-uarm/src/ccit_uarm/web) in the background and opens
+# its page in the default browser. No Terminal window. If it's already running, this just reopens the page.
+# The controller parks the arm and quits on its own ~30 s after the page is closed.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$HOME/.cargo/bin:/usr/bin:/bin:$PATH"
+# The code sits next to this app: <folder>/CCIT Arm Control.app and <folder>/ccit-uarm (2026-12-31: moved from
+# the Desktop into the sapho-automation repo). Found from the app's own location, so moving both together works.
+HERE="$(cd "$(dirname "$0")/../../.." && pwd)"
+REPO="$HERE/ccit-uarm"
+PORT=8765
+LOG="$HOME/Library/Logs/ccit-uarm.log"
+
+alert() {  # a normal macOS alert instead of a hidden error
+  /usr/bin/osascript -e "display alert \"CCIT Arm Control\" message \"$1\" as critical" >/dev/null 2>&1
+}
+
+if /usr/bin/curl -s -m 1 "http://127.0.0.1:$PORT/api/ping" | grep -q ccit-uarm; then
+  /usr/bin/open "http://127.0.0.1:$PORT/"
+  exit 0
+fi
+if [ ! -d "$REPO" ]; then
+  alert "The ccit-uarm folder was not found next to the app ($REPO). Keep the app and the ccit-uarm folder in the same folder."
+  exit 1
+fi
+if ! command -v uv >/dev/null 2>&1; then
+  alert "uv is not installed. Open Terminal once and run:  brew install uv"
+  exit 1
+fi
+
+mkdir -p "$(dirname "$LOG")"
+echo "=== $(date) launch ===" >> "$LOG"
+cd "$REPO" || exit 1
+# A Python environment (.venv) remembers the folder it was made in; after a move it points at the old place
+# and the code can't be found. Then it's thrown away, and uv makes a fresh one below (takes a minute, once).
+PTH="$(ls .venv/lib/python*/site-packages/ccit_uarm.pth 2>/dev/null | head -1)"
+if [ -n "$PTH" ] && [ "$(cat "$PTH")" != "$REPO/src" ]; then
+  echo "the .venv was made in another folder ($(cat "$PTH")): rebuilding it" >> "$LOG"
+  rm -rf .venv
+fi
+# Fully detached, so it keeps running after this launcher exits.
+/usr/bin/nohup uv run python -m ccit_uarm.web --open --port "$PORT" >> "$LOG" 2>&1 < /dev/null &
+disown
+
+# Wait for it to come up (the first launch may take a little longer while uv sets up the environment).
+for _ in $(seq 1 90); do
+  sleep 1
+  if /usr/bin/curl -s -m 1 "http://127.0.0.1:$PORT/api/ping" | grep -q ccit-uarm; then
+    exit 0
+  fi
+done
+alert "The arm controller did not start. Details are in ~/Library/Logs/ccit-uarm.log"
+exit 1

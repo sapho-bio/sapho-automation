@@ -1,0 +1,11 @@
+# Script variables, kept between runs (script/engine.py). Delete to start from the script's vars:.
+vars:
+  stations:
+    Rack 1: grey
+    Rack 2: empty
+    P1: empty
+    P2: empty
+    CH1: grey
+  swaps: 0
+  vials_done: 0
+  drop: DO2

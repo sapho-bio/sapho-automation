@@ -1,0 +1,72 @@
+# Named uArm positions, saved from scripts/joint_ui.py. Joint angles in degrees:
+# yaw = base (0 = straight ahead), a = shoulder / lower arm, b = elbow / upper arm, wrist = servo (0 = centred).
+test_centered:
+  yaw: 0.0
+  a: 100.06
+  b: 5.05
+  wrist: 0.0
+test_left_extended:
+  yaw: 60.0
+  a: 61.0
+  b: 42.0
+  wrist: 0.0
+test_left_retracted:
+  yaw: 60.0
+  a: 100.0
+  b: 10.0
+  wrist: 0.0
+test_right_retracted:
+  yaw: -60.0
+  a: 100.0
+  b: 10.0
+  wrist: 0.0
+test_right_extended:
+  yaw: -60.0
+  a: 61.0
+  b: 42.0
+  wrist: 0.0
+test_stowed_right:
+  yaw: 85.0
+  a: 119.0
+  b: 42.0
+  wrist: 0.0
+test_stowed_left:
+  yaw: -85.0
+  a: 119.0
+  b: 42.0
+  wrist: 0.0
+test_stowed_center:
+  yaw: -0.0
+  a: 119.0
+  b: 42.0
+  wrist: 0.0
+chamber_low:
+  yaw: 62.14
+  a: 104.88
+  b: 31.91
+  wrist: 0.0
+chamber_high:
+  yaw: 62.14
+  a: 115.37
+  b: 4.74
+  wrist: 0.0
+slot1_high:
+  yaw: 42.36
+  a: 118.1
+  b: 3.96
+  wrist: 0.0
+slot1_low:
+  yaw: 42.35
+  a: 87.77
+  b: 56.55
+  wrist: 0.0
+slot10_low:
+  yaw: -1.53
+  a: 71.59
+  b: 43.76
+  wrist: 0.0
+slot10_high:
+  yaw: -1.53
+  a: 90.59
+  b: 8.3
+  wrist: 0.0
