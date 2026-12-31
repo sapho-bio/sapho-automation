@@ -3,4 +3,4 @@ This repository is dedicated to containing all records, designs, and files assoc
 
 All automation mechanisms fall under the SALI environment, whether or not they are directly connected to the Sapho MCP.
 
-Full documentation on the development of individual mechanisms, as well as the structure of SALI and the MCP, can be found at Lab Automation.
+Full documentation on the development of individual mechanisms, as well as the structure of SALI and the MCP, can be found at [Lab Automation](https://app.notion.com/p/Lab-Automation-42acc8625e9680b4a456e23e974078ba?source=copy_link).
